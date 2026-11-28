@@ -100,3 +100,25 @@ body .monaco-editor .suggest-widget .monaco-list .monaco-list-row > .contents > 
   /* A regra do Monaco para a opção ativa é mais específica que esta. */
   color: var(--color-ink-muted) !important;
 }
+
+/* Painel de blocos, como no protótipo (componente "Bloco" e frame "S03 Valido"):
+   contorno color/ink de 3px, nome em color/ink e workspace sem borda. O
+   `body` e as duas classes vencem o CSS que o Blockly injeta depois deste. */
+body .zelos-renderer.code-to-blocks-theme .blocklyPath {
+  stroke: var(--color-ink);
+  stroke-width: 3px;
+}
+
+body .zelos-renderer.code-to-blocks-theme .blocklyText {
+  fill: var(--color-ink);
+}
+
+body .zelos-renderer.code-to-blocks-theme .blocklyMainBackground {
+  stroke: none;
+}
+
+/* O preflight do Tailwind (`svg { display: block }`) vence o atributo
+   `display="none"` com que o Blockly esconde a barra de rolagem. */
+.injectionDiv svg[display='none'] {
+  display: none;
+}
