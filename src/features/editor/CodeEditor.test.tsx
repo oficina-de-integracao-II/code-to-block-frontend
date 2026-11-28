@@ -247,4 +247,32 @@ describe('CodeEditor: sugestões de funções', () => {
     expect(screen.getByTestId('code-state')).toHaveTextContent('Andar();VireEsquerda();');
     expect(suggestions().queryAllByRole('button')).toHaveLength(0);
   });
+
+  it('no meio de um nome, troca o nome inteiro sem repetir o "();"', async () => {
+    const user = userEvent.setup();
+    renderWorkspace();
+    await screen.findByRole('button', { name: 'Inserir VireEsquerda' });
+
+    const editor = screen.getByLabelText('Editor de código');
+    await user.type(editor, 'Direita();');
+    await user.type(editor, 'Vi', { initialSelectionStart: 0, initialSelectionEnd: 0 });
+    await user.click(suggestions().getByRole('button', { name: 'VireEsquerda' }));
+
+    expect(editor).toHaveValue('VireEsquerda();');
+  });
+
+  it('não sugere dentro de comentários e volta a sugerir na linha seguinte', async () => {
+    const user = userEvent.setup();
+    renderWorkspace();
+    await screen.findByRole('button', { name: 'Inserir VireEsquerda' });
+
+    const editor = screen.getByLabelText('Editor de código');
+    await user.type(editor, '// anda');
+    expect(suggestions().queryAllByRole('button')).toHaveLength(0);
+
+    await user.type(editor, '{Enter}An');
+    await user.click(suggestions().getByRole('button', { name: 'Andar' }));
+
+    expect(editor).toHaveValue('// anda\nAndar();');
+  });
 });

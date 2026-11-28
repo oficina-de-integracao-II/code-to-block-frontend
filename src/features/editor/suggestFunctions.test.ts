@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import type { FunctionSummary } from '../functions/functionsApi';
-import { suggestFunctions } from './suggestFunctions';
+import { findSuggestionTarget, suggestFunctions } from './suggestFunctions';
 
 function fn(nome: string, descricao = `Descrição de ${nome}.`): FunctionSummary {
   return {
@@ -52,5 +52,44 @@ describe('suggestFunctions', () => {
         insertText: 'VireEsquerda();',
       },
     ]);
+  });
+
+  it('insere só o nome quando os parênteses já estão no código', () => {
+    expect(suggestFunctions(CATALOG, 'Pa', { hasParens: true })[0].insertText).toBe('Pare');
+  });
+});
+
+describe('findSuggestionTarget', () => {
+  it('pega a parte do nome antes do cursor, que filtra as sugestões', () => {
+    expect(findSuggestionTarget('Andar();\nVi', '')).toEqual({
+      before: 'Vi',
+      after: '',
+      hasParens: false,
+    });
+  });
+
+  it('inclui o resto do nome depois do cursor, para substituí-lo por inteiro', () => {
+    expect(findSuggestionTarget('Vire', 'Direita();')).toEqual({
+      before: 'Vire',
+      after: 'Direita',
+      hasParens: true,
+    });
+  });
+
+  it('reconhece os parênteses que já estão depois do nome', () => {
+    expect(findSuggestionTarget('Pa', '();')?.hasParens).toBe(true);
+    expect(findSuggestionTarget('Pa', ' ();')?.hasParens).toBe(true);
+    expect(findSuggestionTarget('Pa', ' Andar();')?.hasParens).toBe(false);
+  });
+
+  it('não sugere dentro de comentários', () => {
+    expect(findSuggestionTarget('// vai para', '')).toBeNull();
+    expect(findSuggestionTarget('Andar(); /* vai para', ' */')).toBeNull();
+    expect(findSuggestionTarget('/* vira\ne para', '')).toBeNull();
+  });
+
+  it('volta a sugerir depois do fim do comentário', () => {
+    expect(findSuggestionTarget('// anda\nPa', '')?.before).toBe('Pa');
+    expect(findSuggestionTarget('/* anda */ Pa', '')?.before).toBe('Pa');
   });
 });
