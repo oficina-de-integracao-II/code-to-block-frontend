@@ -2,11 +2,12 @@ import type { editor, Position } from 'monaco-editor';
 import { useEffect } from 'react';
 import { useFunctions } from '../functions/FunctionsContext';
 import type { MountedEditor } from './EditorContext';
-import { suggestFunctions } from './suggestFunctions';
+import { findSuggestionTarget, suggestFunctions } from './suggestFunctions';
 
 /**
- * Sugere as funções do catálogo enquanto o usuário digita. Aceitar uma
- * sugestão troca a palavra digitada por `Nome();`.
+ * Sugere as funções do catálogo enquanto o usuário digita, fora de comentários.
+ * Aceitar uma sugestão troca o nome inteiro sob o cursor por `Nome();`, sem
+ * repetir os parênteses que já estiverem no código.
  */
 export function useFunctionSuggestions(mounted: MountedEditor | null) {
   const { functions } = useFunctions();
@@ -16,24 +17,37 @@ export function useFunctionSuggestions(mounted: MountedEditor | null) {
 
     const { monaco } = mounted;
     const provider = monaco.languages.registerCompletionItemProvider('plaintext', {
-      provideCompletionItems(model: editor.ITextModel, position: Position) {
-        const word = model.getWordUntilPosition(position);
+      provideCompletionItems(model: editor.ITextModel, { lineNumber, column }: Position) {
+        // Desde o início do código: um comentário `/* */` pode começar em outra linha.
+        const textBeforeCursor = model.getValueInRange({
+          startLineNumber: 1,
+          startColumn: 1,
+          endLineNumber: lineNumber,
+          endColumn: column,
+        });
+        const restOfLine = model.getLineContent(lineNumber).slice(column - 1);
+        const target = findSuggestionTarget(textBeforeCursor, restOfLine);
+
+        if (!target) return { suggestions: [] };
+
         const range = {
-          startLineNumber: position.lineNumber,
-          endLineNumber: position.lineNumber,
-          startColumn: word.startColumn,
-          endColumn: word.endColumn,
+          startLineNumber: lineNumber,
+          endLineNumber: lineNumber,
+          startColumn: column - target.before.length,
+          endColumn: column + target.after.length,
         };
 
-        const suggestions = suggestFunctions(functions, word.word).map((fn, index) => ({
-          // A descrição vai no rótulo para aparecer sempre, como no protótipo.
-          label: { label: fn.name, description: fn.description },
-          kind: monaco.languages.CompletionItemKind.Function,
-          insertText: fn.insertText,
-          range,
-          // Mantém a ordem do catálogo; sem isso o Monaco ordena pelo nome.
-          sortText: String(index).padStart(4, '0'),
-        }));
+        const suggestions = suggestFunctions(functions, target.before, target).map(
+          (fn, index) => ({
+            // A descrição vai no rótulo para aparecer sempre, como no protótipo.
+            label: { label: fn.name, description: fn.description },
+            kind: monaco.languages.CompletionItemKind.Function,
+            insertText: fn.insertText,
+            range,
+            // Mantém a ordem do catálogo; sem isso o Monaco ordena pelo nome.
+            sortText: String(index).padStart(4, '0'),
+          }),
+        );
 
         // `incomplete` faz o Monaco pedir a lista de novo a cada tecla. Sem isso,
         // ele refiltra sozinho por aproximação: `VD` mostraria `VireDireita`.

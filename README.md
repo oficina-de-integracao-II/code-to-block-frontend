@@ -22,7 +22,7 @@ Os requisitos funcionais estão documentados em [REQUISITOS.md](./REQUISITOS.md)
 
 A arquitetura planejada para a aplicação é composta por:
 
-- **Editor de código:** recebe as chamadas de funções escritas pelo usuário, sugere as funções do catálogo enquanto ele digita e sublinha os erros apontados pelo parser, com a mensagem ao passar o mouse.
+- **Editor de código:** recebe as chamadas de funções escritas pelo usuário, sugere as funções do catálogo enquanto ele digita (fora de comentários) e sublinha os erros apontados pelo parser, com a mensagem ao passar o mouse.
 - **Parser/interpretador:** identifica as funções conhecidas no código, no próprio frontend.
 - **Renderizador de blocos:** representa visualmente as chamadas reconhecidas em um painel Blockly somente leitura (sem toolbox e sem mover, editar ou excluir blocos), com os blocos empilhados verticalmente e rolagem.
 - **Painel de funções:** apresenta o catálogo de funções disponibilizado pelo backend.

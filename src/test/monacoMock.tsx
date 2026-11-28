@@ -1,11 +1,29 @@
 import { useEffect, useRef, useState } from 'react';
 import type { EditorProps } from '@monaco-editor/react';
-import type { editor, languages } from 'monaco-editor';
+import type { editor, IRange, languages } from 'monaco-editor';
 
 type Suggestion = languages.CompletionItem & {
   label: languages.CompletionItemLabel;
-  range: { startColumn: number; endColumn: number };
+  range: IRange;
 };
+
+/** Posição do texto na convenção do Monaco: linha e coluna começam em 1. */
+function offsetAt(text: string, lineNumber: number, column: number) {
+  const previousLines = text.split('\n').slice(0, lineNumber - 1);
+  return previousLines.reduce((offset, line) => offset + line.length + 1, 0) + column - 1;
+}
+
+/** Modelo do Monaco sobre o texto, com o necessário para o provedor de sugestões. */
+function textModel(text: string) {
+  return {
+    getLineContent: (lineNumber: number) => text.split('\n')[lineNumber - 1],
+    getValueInRange: (range: IRange) =>
+      text.slice(
+        offsetAt(text, range.startLineNumber, range.startColumn),
+        offsetAt(text, range.endLineNumber, range.endColumn),
+      ),
+  };
+}
 
 /**
  * Substitui o Monaco nos testes por um <textarea>, já que o jsdom não
@@ -13,8 +31,7 @@ type Suggestion = languages.CompletionItem & {
  * e uma instância com getSelection, executeEdits, focus, getModel,
  * setPosition e pushUndoStop. Os marcadores de erro aparecem numa lista,
  * com o intervalo em `data-range` (linha:coluna-linha:coluna). As sugestões
- * da palavra antes do cursor aparecem em outra lista; clicar aceita. Nas
- * sugestões, a coluna conta o texto todo, como se fosse uma linha só.
+ * da palavra antes do cursor aparecem em outra lista; clicar aceita.
  */
 export function MockMonacoEditor({ defaultValue, onChange, onMount, options }: EditorProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -33,16 +50,10 @@ export function MockMonacoEditor({ defaultValue, onChange, onMount, options }: E
       return;
     }
 
-    const model = {
-      getWordUntilPosition: () => ({
-        word,
-        startColumn: before.length - word.length + 1,
-        endColumn: before.length + 1,
-      }),
-    };
-    const position = { lineNumber: 1, column: before.length + 1 };
+    const lines = before.split('\n');
+    const position = { lineNumber: lines.length, column: lines.at(-1)!.length + 1 };
     const result = providerRef.current.provideCompletionItems(
-      model as never,
+      textModel(textarea.value) as never,
       position as never,
       {} as never,
       {} as never,
@@ -54,8 +65,11 @@ export function MockMonacoEditor({ defaultValue, onChange, onMount, options }: E
   function acceptSuggestion({ insertText, range }: Suggestion) {
     const textarea = textareaRef.current!;
     const current = textarea.value;
+    const line = range.startLineNumber;
     const next =
-      current.slice(0, range.startColumn - 1) + insertText + current.slice(range.endColumn - 1);
+      current.slice(0, offsetAt(current, line, range.startColumn)) +
+      insertText +
+      current.slice(offsetAt(current, line, range.endColumn));
 
     textarea.value = next;
     onChange?.(next, {} as never);
