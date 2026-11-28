@@ -37,6 +37,18 @@ function drag(element: Element) {
   );
 }
 
+// O Blockly reconhece os atalhos de excluir pelo `keyCode`.
+const DELETE_KEYS = [
+  ['Delete', 46],
+  ['Backspace', 8],
+] as const;
+
+/** Seleciona o bloco e aperta a tecla, como o usuário faria. */
+function pressKey(block: Blockly.BlockSvg, [key, keyCode]: (typeof DELETE_KEYS)[number]) {
+  Blockly.getFocusManager().focusNode(block);
+  block.getSvgRoot().dispatchEvent(new KeyboardEvent('keydown', { key, keyCode, bubbles: true }));
+}
+
 describe('BlocksWorkspace', () => {
   it('cria o workspace em modo somente leitura, sem toolbox nem lixeira', () => {
     const { workspace } = renderWorkspace(stateWith('andar'));
@@ -84,16 +96,33 @@ describe('BlocksWorkspace', () => {
     const before = saved(workspace);
     const [block] = workspace.getTopBlocks(false);
 
-    Blockly.getFocusManager().focusNode(block);
-    // O Blockly reconhece os atalhos pelo `keyCode`: 46 (Delete) e 8 (Backspace).
-    for (const [key, keyCode] of [['Delete', 46], ['Backspace', 8]] as const) {
-      block
-        .getSvgRoot()
-        .dispatchEvent(new KeyboardEvent('keydown', { key, keyCode, bubbles: true }));
-    }
+    for (const deleteKey of DELETE_KEYS) pressKey(block, deleteKey);
 
     expect(workspace.getAllBlocks(false)).toHaveLength(2);
     expect(saved(workspace)).toEqual(before);
+  });
+
+  // Controle dos dois testes acima: num workspace editável, os mesmos eventos
+  // movem e excluem blocos, então lá é o somente leitura que os bloqueia.
+  it('os mesmos eventos movem e excluem blocos num workspace editável', () => {
+    const container = document.body.appendChild(document.createElement('div'));
+    const workspace = Blockly.inject(container, { renderer: 'zelos' });
+    // O foco do Blockly é global e pode ter ficado num bloco de outro teste.
+    Blockly.getFocusManager().focusTree(workspace);
+    onTestFinished(() => {
+      workspace.dispose();
+      container.remove();
+    });
+    Blockly.serialization.workspaces.load(stateWith('andar', 'pare', 'andar'), workspace);
+    const [first, second, third] = workspace.getTopBlocks(false);
+    const start = first.getRelativeToSurfaceXY();
+
+    drag(first.getSvgRoot());
+    expect(first.getRelativeToSurfaceXY()).not.toEqual(start);
+
+    pressKey(second, DELETE_KEYS[0]);
+    pressKey(third, DELETE_KEYS[1]);
+    expect(workspace.getAllBlocks(false)).toEqual([first]);
   });
 
   it('troca os blocos exibidos quando o estado muda', () => {
@@ -140,6 +169,14 @@ describe('BlocksWorkspace', () => {
     rerender(<BlocksWorkspace state={stateWith(...Array<string>(20).fill('andar'))} />);
 
     expect(scrollbar).not.toHaveAttribute('display', 'none');
+  });
+
+  it('busca as imagens e os cursores do Blockly no próprio app', () => {
+    renderWorkspace(stateWith('andar'));
+    const css = document.getElementById('blockly-common-style')!.textContent;
+
+    expect(css).toContain('url("/blockly-media/handdelete.cur")');
+    expect(css).not.toContain('blockly.com');
   });
 
   it('descarta o workspace ao sair da tela', () => {

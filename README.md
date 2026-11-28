@@ -59,7 +59,7 @@ A implementação dessas funcionalidades ocorrerá nas próximas etapas do proje
 | Formatação | Prettier |
 | CI | GitHub Actions |
 
-O Blockly está integrado em `features/blocks`: o painel é somente leitura, carregado sob demanda e recebe o estado do workspace (formato de `Blockly.serialization`). Nos testes, ele roda no próprio jsdom. O Monaco Editor já está integrado em `features/editor`: é empacotado localmente pelo Vite (sem CDN), carregado sob demanda na área de trabalho, e o código digitado fica disponível via `useEditor()`. Nos testes, o Monaco é substituído por um `<textarea>` (`src/test/monacoMock.tsx`), registrado em `src/test/setup.ts`. Autenticação (cadastro, login, contexto de sessão) e cliente HTTP já estão integrados.
+O Blockly está integrado em `features/blocks`: o painel é somente leitura, carregado sob demanda e recebe o estado do workspace (formato de `Blockly.serialization`). Imagens e cursores do Blockly são servidos pelo app a partir de `public/blockly-media` (cópia de `node_modules/blockly/media`, a atualizar junto com o pacote). Nos testes, ele roda no próprio jsdom. O Monaco Editor já está integrado em `features/editor`: é empacotado localmente pelo Vite (sem CDN), carregado sob demanda na área de trabalho, e o código digitado fica disponível via `useEditor()`. Nos testes, o Monaco é substituído por um `<textarea>` (`src/test/monacoMock.tsx`), registrado em `src/test/setup.ts`. Autenticação (cadastro, login, contexto de sessão) e cliente HTTP já estão integrados.
 
 ## Estrutura de Pastas
 
@@ -102,7 +102,7 @@ code-to-block-frontend/
 
 ### Pré-requisitos
 
-- Node.js compatível com a versão do Vite utilizada.
+- Node.js 22.12 ou mais recente (exigido pelo Vite e pelo Blockly; o CI usa o 22).
 - npm.
 
 ### Instalação

@@ -40,6 +40,9 @@ const WORKSPACE_OPTIONS: Blockly.BlocklyOptions = {
   },
   zoom: { controls: false, wheel: false, pinch: false },
   sounds: false,
+  // Imagens e cursores do Blockly servidos pelo próprio app (cópia de
+  // `blockly/media` em `public/`), como o Monaco: sem depender de CDN.
+  media: '/blockly-media/',
   plugins: { metricsManager: ListMetricsManager },
 };
 

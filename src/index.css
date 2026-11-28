@@ -102,8 +102,10 @@ body .monaco-editor .suggest-widget .monaco-list .monaco-list-row > .contents > 
 }
 
 /* Painel de blocos, como no protótipo (componente "Bloco" e frame "S03 Valido"):
-   contorno color/ink de 3px, nome em color/ink e workspace sem borda. O
-   `body` e as duas classes vencem o CSS que o Blockly injeta depois deste. */
+   contorno color/ink de 3px, nome em color/ink e workspace sem borda. O nome
+   em color/ink pede os preenchimentos claros das categorias do protótipo
+   (ex.: #5aa9e6), que vêm do `colour` do catálogo. O `body` e as duas classes
+   vencem o CSS que o Blockly injeta depois deste. */
 body .zelos-renderer.code-to-blocks-theme .blocklyPath {
   stroke: var(--color-ink);
   stroke-width: 3px;
