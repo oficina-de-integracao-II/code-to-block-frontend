@@ -7,10 +7,10 @@ import { findSuggestionTarget, suggestFunctions } from './suggestFunctions';
 /**
  * Sugere as funções do catálogo enquanto o usuário digita, fora de comentários.
  * Aceitar uma sugestão troca o nome inteiro sob o cursor por `Nome();`, sem
- * repetir os parênteses que já estiverem no código.
+ * repetir os parênteses que já estiverem no código nem apagar o comando seguinte.
  */
 export function useFunctionSuggestions(mounted: MountedEditor | null) {
-  const { functions } = useFunctions();
+  const { functions, functionsByName } = useFunctions();
 
   useEffect(() => {
     if (!mounted) return;
@@ -26,7 +26,9 @@ export function useFunctionSuggestions(mounted: MountedEditor | null) {
           endColumn: column,
         });
         const restOfLine = model.getLineContent(lineNumber).slice(column - 1);
-        const target = findSuggestionTarget(textBeforeCursor, restOfLine);
+        const target = findSuggestionTarget(textBeforeCursor, restOfLine, (name) =>
+          functionsByName.has(name),
+        );
 
         if (!target) return { suggestions: [] };
 
@@ -57,5 +59,5 @@ export function useFunctionSuggestions(mounted: MountedEditor | null) {
 
     // Com o catálogo atualizado, o provedor antigo sai e entra um novo.
     return () => provider.dispose();
-  }, [mounted, functions]);
+  }, [mounted, functions, functionsByName]);
 }

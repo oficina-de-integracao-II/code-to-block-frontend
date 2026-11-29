@@ -22,6 +22,10 @@ const CATALOG = [
 
 const names = (typed: string) => suggestFunctions(CATALOG, typed).map((item) => item.name);
 
+const isFunctionName = (name: string) => CATALOG.some((fn) => fn.nome === name);
+const target = (textBeforeCursor: string, restOfLine: string) =>
+  findSuggestionTarget(textBeforeCursor, restOfLine, isFunctionName);
+
 describe('suggestFunctions', () => {
   it('sugere as funções que começam pelo texto digitado, na ordem do catálogo', () => {
     expect(names('Vire')).toEqual(['VireEsquerda', 'VireDireita']);
@@ -61,7 +65,7 @@ describe('suggestFunctions', () => {
 
 describe('findSuggestionTarget', () => {
   it('pega a parte do nome antes do cursor, que filtra as sugestões', () => {
-    expect(findSuggestionTarget('Andar();\nVi', '')).toEqual({
+    expect(target('Andar();\nVi', '')).toEqual({
       before: 'Vi',
       after: '',
       hasParens: false,
@@ -69,7 +73,7 @@ describe('findSuggestionTarget', () => {
   });
 
   it('inclui o resto do nome depois do cursor, para substituí-lo por inteiro', () => {
-    expect(findSuggestionTarget('Vire', 'Direita();')).toEqual({
+    expect(target('Vire', 'Direita();')).toEqual({
       before: 'Vire',
       after: 'Direita',
       hasParens: true,
@@ -77,19 +81,23 @@ describe('findSuggestionTarget', () => {
   });
 
   it('reconhece os parênteses que já estão depois do nome', () => {
-    expect(findSuggestionTarget('Pa', '();')?.hasParens).toBe(true);
-    expect(findSuggestionTarget('Pa', ' ();')?.hasParens).toBe(true);
-    expect(findSuggestionTarget('Pa', ' Andar();')?.hasParens).toBe(false);
+    expect(target('Pa', '();')?.hasParens).toBe(true);
+    expect(target('Pa', ' ();')?.hasParens).toBe(true);
+    expect(target('Pa', ' Andar();')?.hasParens).toBe(false);
+  });
+
+  it('não apaga o comando que já está depois do cursor', () => {
+    expect(target('A', 'Pare();')).toEqual({ before: 'A', after: '', hasParens: false });
   });
 
   it('não sugere dentro de comentários', () => {
-    expect(findSuggestionTarget('// vai para', '')).toBeNull();
-    expect(findSuggestionTarget('Andar(); /* vai para', ' */')).toBeNull();
-    expect(findSuggestionTarget('/* vira\ne para', '')).toBeNull();
+    expect(target('// vai para', '')).toBeNull();
+    expect(target('Andar(); /* vai para', ' */')).toBeNull();
+    expect(target('/* vira\ne para', '')).toBeNull();
   });
 
   it('volta a sugerir depois do fim do comentário', () => {
-    expect(findSuggestionTarget('// anda\nPa', '')?.before).toBe('Pa');
-    expect(findSuggestionTarget('/* anda */ Pa', '')?.before).toBe('Pa');
+    expect(target('// anda\nPa', '')?.before).toBe('Pa');
+    expect(target('/* anda */ Pa', '')?.before).toBe('Pa');
   });
 });
