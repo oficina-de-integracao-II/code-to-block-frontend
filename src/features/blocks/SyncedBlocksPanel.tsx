@@ -17,7 +17,7 @@ export const SYNC_DELAY_MS = 300;
  * blocos: um comando com erro não remove os demais (RF11), e o erro é
  * sublinhado no editor (`useErrorMarkers`).
  *
- * Também liga cada bloco à linha de origem (RF15), nos dois sentidos: o bloco
+ * Também liga cada bloco à linha de origem (RF14), nos dois sentidos: o bloco
  * clicado destaca a linha, e a linha do cursor destaca os blocos dela.
  */
 export function SyncedBlocksPanel() {

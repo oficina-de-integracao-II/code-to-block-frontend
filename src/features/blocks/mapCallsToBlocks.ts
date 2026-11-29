@@ -4,7 +4,7 @@ import { EMPTY_WORKSPACE, type WorkspaceState } from './types';
 
 /**
  * ID do bloco de uma chamada, pela posição dela na lista. Liga o bloco à linha
- * de origem (RF15) mesmo quando o painel deixa de fora algum bloco inválido.
+ * de origem (RF14) mesmo quando o painel deixa de fora algum bloco inválido.
  */
 export const blockIdFor = (callIndex: number) => `call-${callIndex}`;
 
