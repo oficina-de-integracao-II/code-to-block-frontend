@@ -27,8 +27,7 @@ describe('AppLayout', () => {
     const editorRegion = screen.getByRole('region', { name: 'Editor' });
     expect(await within(editorRegion).findByLabelText('Editor de código')).toBeInTheDocument();
 
-    expect(screen.getByRole('region', {
-      name: 'Painel de blocos',
-    })).toBeInTheDocument();
+    const blocksRegion = screen.getByRole('region', { name: 'Painel de blocos' });
+    expect(await within(blocksRegion).findByTestId('blocks-workspace')).toBeInTheDocument();
   });
 });

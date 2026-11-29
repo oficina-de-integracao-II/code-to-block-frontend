@@ -24,7 +24,7 @@ A arquitetura planejada para a aplicação é composta por:
 
 - **Editor de código:** recebe as chamadas de funções escritas pelo usuário, sugere as funções do catálogo enquanto ele digita (fora de comentários) e sublinha os erros apontados pelo parser, com a mensagem ao passar o mouse.
 - **Parser/interpretador:** identifica as funções conhecidas no código, no próprio frontend.
-- **Renderizador de blocos:** representa visualmente as chamadas reconhecidas.
+- **Renderizador de blocos:** representa visualmente as chamadas reconhecidas em um painel Blockly somente leitura (sem toolbox e sem mover, editar ou excluir blocos), com os blocos empilhados verticalmente e rolagem.
 - **Painel de funções:** apresenta o catálogo de funções disponibilizado pelo backend.
 - **Autenticação:** cadastro e login com e-mail/senha, login com Google (Google Identity Services), logout, contexto de sessão (`AuthContext`) com persistência do token, e rotas protegidas (`ProtectedRoute`/`PublicOnlyRoute`).
 - **API backend:** fornece o catálogo e oferece operações para autenticação e gerenciamento de projetos.
@@ -47,6 +47,7 @@ A implementação dessas funcionalidades ocorrerá nas próximas etapas do proje
 | Framework | React |
 | Linguagem | TypeScript |
 | Editor de código | Monaco Editor (`@monaco-editor/react`) |
+| Blocos visuais | Blockly (`blockly`) |
 | Build e desenvolvimento | Vite |
 | Testes unitários e de componentes | Vitest |
 | Testes de interface | React Testing Library |
@@ -58,7 +59,7 @@ A implementação dessas funcionalidades ocorrerá nas próximas etapas do proje
 | Formatação | Prettier |
 | CI | GitHub Actions |
 
-Blockly e demais tecnologias funcionais serão integrados conforme o desenvolvimento da aplicação. O Monaco Editor já está integrado em `features/editor`: é empacotado localmente pelo Vite (sem CDN), carregado sob demanda na área de trabalho, e o código digitado fica disponível via `useEditor()`. Nos testes, o Monaco é substituído por um `<textarea>` (`src/test/monacoMock.tsx`), registrado em `src/test/setup.ts`. Autenticação (cadastro, login, contexto de sessão) e cliente HTTP já estão integrados.
+O Blockly está integrado em `features/blocks`: o painel é somente leitura, carregado sob demanda e recebe o estado do workspace (formato de `Blockly.serialization`). Imagens e cursores do Blockly são servidos pelo app a partir de `public/blockly-media` (cópia de `node_modules/blockly/media`, a atualizar junto com o pacote). Nos testes, ele roda no próprio jsdom. O Monaco Editor já está integrado em `features/editor`: é empacotado localmente pelo Vite (sem CDN), carregado sob demanda na área de trabalho, e o código digitado fica disponível via `useEditor()`. Nos testes, o Monaco é substituído por um `<textarea>` (`src/test/monacoMock.tsx`), registrado em `src/test/setup.ts`. Autenticação (cadastro, login, contexto de sessão) e cliente HTTP já estão integrados.
 
 ## Estrutura de Pastas
 
@@ -101,7 +102,7 @@ code-to-block-frontend/
 
 ### Pré-requisitos
 
-- Node.js compatível com a versão do Vite utilizada.
+- Node.js 22.12 ou mais recente (exigido pelo Vite e pelo Blockly; o CI usa o 22).
 - npm.
 
 ### Instalação

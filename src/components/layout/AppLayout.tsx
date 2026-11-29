@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { Outlet } from 'react-router-dom';
+import { BlocksPanel } from '../../features/blocks/BlocksPanel';
 import { useEditor } from '../../features/editor/EditorContext';
 import { EditorErrorBoundary } from '../../features/editor/EditorErrorBoundary';
 import { FunctionsPanel } from '../../features/functions/FunctionsPanel';
@@ -40,22 +41,10 @@ export function AppLayout() {
           </div>
         </section>
 
-        <section
-          aria-label="Painel de blocos"
-          className="min-h-96 rounded-lg border border-gray-200
-                     bg-white p-4 lg:col-span-2 xl:col-span-1"
-        >
-          <h2 className="text-lg font-semibold">Blocos</h2>
-          <div
-            data-testid="blocks-area"
-            className="mt-3 min-h-72 rounded-md border border-dashed
-                       border-gray-300 bg-gray-50 p-4"
-          >
-            <p className="text-sm text-gray-500">
-              Área de visualização dos blocos
-            </p>
-          </div>
-        </section>
+        {/* Mesma altura do editor: os blocos rolam dentro do painel. */}
+        <div className="h-[70vh] min-h-96 lg:col-span-2 xl:col-span-1">
+          <BlocksPanel />
+        </div>
       </div>
 
       <Outlet />
