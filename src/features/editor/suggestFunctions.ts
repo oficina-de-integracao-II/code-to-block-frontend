@@ -42,12 +42,20 @@ function isInCode(textBeforeCursor: string) {
 export function findSuggestionTarget(
   textBeforeCursor: string,
   restOfLine: string,
+  isFunctionName: (name: string) => boolean,
 ): SuggestionTarget | null {
   if (!isInCode(textBeforeCursor)) return null;
 
   const before = NAME_BEFORE.exec(textBeforeCursor)![0];
   const after = NAME_AFTER.exec(restOfLine)![0];
   const hasParens = PARENS_AFTER.test(restOfLine.slice(after.length));
+
+  // Depois do cursor já há um comando, como `Pare();` em `A|Pare();`: a
+  // sugestão entra antes dele, sem apagá-lo. Já em `Vire|Direita();`, o
+  // `Direita` não é uma função e o nome inteiro é trocado.
+  if (after && hasParens && isFunctionName(after)) {
+    return { before, after: '', hasParens: false };
+  }
 
   return { before, after, hasParens };
 }

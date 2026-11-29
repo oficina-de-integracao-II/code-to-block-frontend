@@ -261,6 +261,19 @@ describe('CodeEditor: sugestões de funções', () => {
     expect(editor).toHaveValue('VireEsquerda();');
   });
 
+  it('antes de um comando, insere a função sem apagá-lo', async () => {
+    const user = userEvent.setup();
+    renderWorkspace();
+    await screen.findByRole('button', { name: 'Inserir VireEsquerda' });
+
+    const editor = screen.getByLabelText('Editor de código');
+    await user.type(editor, 'VireEsquerda();');
+    await user.type(editor, 'A', { initialSelectionStart: 0, initialSelectionEnd: 0 });
+    await user.click(suggestions().getByRole('button', { name: 'Andar' }));
+
+    expect(editor).toHaveValue('Andar();VireEsquerda();');
+  });
+
   it('não sugere dentro de comentários e volta a sugerir na linha seguinte', async () => {
     const user = userEvent.setup();
     renderWorkspace();
