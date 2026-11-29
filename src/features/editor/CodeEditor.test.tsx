@@ -214,3 +214,78 @@ describe('CodeEditor: marcadores de erro', () => {
     ]);
   });
 });
+
+describe('CodeEditor: sugestões de funções', () => {
+  function suggestions() {
+    return within(screen.getByRole('list', { name: 'Sugestões' }));
+  }
+
+  it('sugere as funções do catálogo filtradas pelo texto, com a descrição', async () => {
+    const user = userEvent.setup();
+    renderWorkspace();
+    // Espera o catálogo carregar, como no app.
+    await screen.findByRole('button', { name: 'Inserir VireEsquerda' });
+
+    await user.type(screen.getByLabelText('Editor de código'), 'Vi');
+
+    expect(suggestions().getAllByRole('button').map((item) => item.textContent)).toEqual([
+      'VireEsquerda',
+    ]);
+    expect(suggestions().getByText('Gira o robô 90° para a esquerda.')).toBeInTheDocument();
+  });
+
+  it('aceitar a sugestão insere "Nome();" no lugar do texto digitado', async () => {
+    const user = userEvent.setup();
+    renderWorkspace();
+    await screen.findByRole('button', { name: 'Inserir VireEsquerda' });
+
+    const editor = screen.getByLabelText('Editor de código');
+    await user.type(editor, 'Andar();Vi');
+    await user.click(suggestions().getByRole('button', { name: 'VireEsquerda' }));
+
+    expect(editor).toHaveValue('Andar();VireEsquerda();');
+    expect(screen.getByTestId('code-state')).toHaveTextContent('Andar();VireEsquerda();');
+    expect(suggestions().queryAllByRole('button')).toHaveLength(0);
+  });
+
+  it('no meio de um nome, troca o nome inteiro sem repetir o "();"', async () => {
+    const user = userEvent.setup();
+    renderWorkspace();
+    await screen.findByRole('button', { name: 'Inserir VireEsquerda' });
+
+    const editor = screen.getByLabelText('Editor de código');
+    await user.type(editor, 'Direita();');
+    await user.type(editor, 'Vi', { initialSelectionStart: 0, initialSelectionEnd: 0 });
+    await user.click(suggestions().getByRole('button', { name: 'VireEsquerda' }));
+
+    expect(editor).toHaveValue('VireEsquerda();');
+  });
+
+  it('antes de um comando, insere a função sem apagá-lo', async () => {
+    const user = userEvent.setup();
+    renderWorkspace();
+    await screen.findByRole('button', { name: 'Inserir VireEsquerda' });
+
+    const editor = screen.getByLabelText('Editor de código');
+    await user.type(editor, 'VireEsquerda();');
+    await user.type(editor, 'A', { initialSelectionStart: 0, initialSelectionEnd: 0 });
+    await user.click(suggestions().getByRole('button', { name: 'Andar' }));
+
+    expect(editor).toHaveValue('Andar();VireEsquerda();');
+  });
+
+  it('não sugere dentro de comentários e volta a sugerir na linha seguinte', async () => {
+    const user = userEvent.setup();
+    renderWorkspace();
+    await screen.findByRole('button', { name: 'Inserir VireEsquerda' });
+
+    const editor = screen.getByLabelText('Editor de código');
+    await user.type(editor, '// anda');
+    expect(suggestions().queryAllByRole('button')).toHaveLength(0);
+
+    await user.type(editor, '{Enter}An');
+    await user.click(suggestions().getByRole('button', { name: 'Andar' }));
+
+    expect(editor).toHaveValue('// anda\nAndar();');
+  });
+});
