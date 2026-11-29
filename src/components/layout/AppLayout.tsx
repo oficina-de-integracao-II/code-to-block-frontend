@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { Outlet } from 'react-router-dom';
-import { BlocksPanel } from '../../features/blocks/BlocksPanel';
+import { SyncedBlocksPanel } from '../../features/blocks/SyncedBlocksPanel';
 import { useEditor } from '../../features/editor/EditorContext';
 import { EditorErrorBoundary } from '../../features/editor/EditorErrorBoundary';
 import { FunctionsPanel } from '../../features/functions/FunctionsPanel';
@@ -43,7 +43,7 @@ export function AppLayout() {
 
         {/* Mesma altura do editor: os blocos rolam dentro do painel. */}
         <div className="h-[70vh] min-h-96 lg:col-span-2 xl:col-span-1">
-          <BlocksPanel />
+          <SyncedBlocksPanel />
         </div>
       </div>
 

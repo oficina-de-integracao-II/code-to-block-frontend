@@ -81,6 +81,7 @@ type BlocksWorkspaceProps = {
 export function BlocksWorkspace({ state, definitions }: BlocksWorkspaceProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const workspaceRef = useRef<Blockly.WorkspaceSvg | null>(null);
+  const typesRef = useRef<ReadonlySet<string>>(new Set());
 
   // Cria o workspace uma única vez e o descarta ao sair da tela.
   useEffect(() => {
@@ -102,11 +103,16 @@ export function BlocksWorkspace({ state, definitions }: BlocksWorkspaceProps) {
     };
   }, []);
 
+  // Registra os tipos só quando o catálogo muda, não a cada alteração do
+  // código. Precisa vir antes do efeito que carrega os blocos.
+  useEffect(() => {
+    typesRef.current = registerBlocks(definitions);
+  }, [definitions]);
+
   // Troca os blocos exibidos sempre que o estado ou o catálogo muda.
   useEffect(() => {
     const workspace = workspaceRef.current!;
-    const types = registerBlocks(definitions);
-    Blockly.serialization.workspaces.load(onlyTypes(state, types), workspace);
+    Blockly.serialization.workspaces.load(onlyTypes(state, typesRef.current), workspace);
     stackVertically(workspace);
     updateScrollbar(workspace);
   }, [state, definitions]);

@@ -4,6 +4,7 @@ import type { FunctionCallNode } from '../editor/parser';
 import { useFunctions } from '../functions/FunctionsContext';
 import { BlocksErrorBoundary } from './BlocksErrorBoundary';
 import { mapCallsToBlocks } from './mapCallsToBlocks';
+import type { WorkspaceState } from './types';
 
 // O Blockly é pesado: carregado só quando o painel aparece.
 const BlocksWorkspace = lazy(() =>
@@ -19,7 +20,13 @@ type BlocksPanelProps = {
 
 export function BlocksPanel({ calls = NO_CALLS }: BlocksPanelProps) {
   const { functions, functionsByName } = useFunctions();
-  const state = useMemo(() => mapCallsToBlocks(calls, functionsByName), [calls, functionsByName]);
+  // Comparado como texto: se os blocos não mudaram (ex.: só um comentário foi
+  // digitado), o estado continua o mesmo objeto e o workspace não é recarregado.
+  const serialized = useMemo(
+    () => JSON.stringify(mapCallsToBlocks(calls, functionsByName)),
+    [calls, functionsByName],
+  );
+  const state = useMemo(() => JSON.parse(serialized) as WorkspaceState, [serialized]);
   const definitions = useMemo(() => functions.map((fn) => fn.blocoDefinicao), [functions]);
   const isEmpty = !state.blocks;
 
