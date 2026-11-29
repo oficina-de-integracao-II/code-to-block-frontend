@@ -1,19 +1,27 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useMemo } from 'react';
 import lockIcon from '../../assets/icons/lock.svg';
+import type { FunctionCallNode } from '../editor/parser';
+import { useFunctions } from '../functions/FunctionsContext';
 import { BlocksErrorBoundary } from './BlocksErrorBoundary';
-import { EMPTY_WORKSPACE, type WorkspaceState } from './types';
+import { mapCallsToBlocks } from './mapCallsToBlocks';
 
 // O Blockly é pesado: carregado só quando o painel aparece.
 const BlocksWorkspace = lazy(() =>
   import('./BlocksWorkspace').then((module) => ({ default: module.BlocksWorkspace })),
 );
 
+const NO_CALLS: readonly FunctionCallNode[] = [];
+
 type BlocksPanelProps = {
-  state?: WorkspaceState;
+  /** Chamadas válidas do código, na ordem do editor. */
+  calls?: readonly FunctionCallNode[];
 };
 
-export function BlocksPanel({ state = EMPTY_WORKSPACE }: BlocksPanelProps) {
-  const isEmpty = !state.blocks?.blocks.length;
+export function BlocksPanel({ calls = NO_CALLS }: BlocksPanelProps) {
+  const { functions, functionsByName } = useFunctions();
+  const state = useMemo(() => mapCallsToBlocks(calls, functionsByName), [calls, functionsByName]);
+  const definitions = useMemo(() => functions.map((fn) => fn.blocoDefinicao), [functions]);
+  const isEmpty = !state.blocks;
 
   return (
     <section aria-label="Painel de blocos" className="flex h-full flex-col gap-3 bg-surface p-5">
@@ -31,7 +39,7 @@ export function BlocksPanel({ state = EMPTY_WORKSPACE }: BlocksPanelProps) {
       <div className="min-h-0 flex-1">
         <BlocksErrorBoundary>
           <Suspense fallback={<p className="text-sm text-ink-muted">Carregando blocos...</p>}>
-            <BlocksWorkspace state={state} />
+            <BlocksWorkspace state={state} definitions={definitions} />
           </Suspense>
         </BlocksErrorBoundary>
       </div>

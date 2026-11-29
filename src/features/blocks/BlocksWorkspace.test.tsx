@@ -1,22 +1,23 @@
 import { render } from '@testing-library/react';
 import * as Blockly from 'blockly/core';
-import { beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import blockIcon from '../../assets/icons/block-icon.svg';
 import { BlocksWorkspace } from './BlocksWorkspace';
-import type { WorkspaceState } from './types';
+import { registerBlocks } from './registerBlocks';
+import { EMPTY_WORKSPACE, type WorkspaceState } from './types';
 
-beforeAll(() => {
-  Blockly.common.defineBlocksWithJsonArray([
-    { type: 'andar', message0: 'Andar();', previousStatement: null, nextStatement: null },
-    { type: 'pare', message0: 'Pare();', previousStatement: null, nextStatement: null },
-  ]);
-});
+/** Definições como as do catálogo (`blocoDefinicao`). */
+const DEFINITIONS = [
+  { type: 'andar', message0: 'Andar();', previousStatement: null, nextStatement: null },
+  { type: 'pare', message0: 'Pare();', previousStatement: null, nextStatement: null },
+];
 
 function stateWith(...types: string[]): WorkspaceState {
   return { blocks: { languageVersion: 0, blocks: types.map((type) => ({ type })) } };
 }
 
 function renderWorkspace(state: WorkspaceState) {
-  const view = render(<BlocksWorkspace state={state} />);
+  const view = render(<BlocksWorkspace state={state} definitions={DEFINITIONS} />);
   const workspace = Blockly.getMainWorkspace() as Blockly.WorkspaceSvg;
 
   return { ...view, workspace };
@@ -113,6 +114,7 @@ describe('BlocksWorkspace', () => {
       workspace.dispose();
       container.remove();
     });
+    registerBlocks(DEFINITIONS);
     Blockly.serialization.workspaces.load(stateWith('andar', 'pare', 'andar'), workspace);
     const [first, second, third] = workspace.getTopBlocks(false);
     const start = first.getRelativeToSurfaceXY();
@@ -125,12 +127,58 @@ describe('BlocksWorkspace', () => {
     expect(workspace.getAllBlocks(false)).toEqual([first]);
   });
 
+  it('registra os tipos do catálogo com o ícone do protótipo antes do nome', () => {
+    const { workspace } = renderWorkspace(stateWith('andar'));
+    const [icon, name] = workspace.getTopBlocks(false)[0].inputList[0].fieldRow;
+
+    expect(icon).toBeInstanceOf(Blockly.FieldImage);
+    expect(icon.getValue()).toBe(blockIcon);
+    expect(icon.getSize().width).toBe(20);
+    expect(name.getText()).toBe('Andar();');
+  });
+
+  it('troca a definição quando o catálogo muda, sem aviso do Blockly', () => {
+    const warn = vi.spyOn(console, 'warn');
+    onTestFinished(() => warn.mockRestore());
+    const { workspace, rerender } = renderWorkspace(stateWith('andar'));
+
+    const renamed = [{ ...DEFINITIONS[0], message0: 'Ande();' }];
+    rerender(<BlocksWorkspace state={stateWith('andar')} definitions={renamed} />);
+
+    const [, name] = workspace.getTopBlocks(false)[0].inputList[0].fieldRow;
+    expect(name.getText()).toBe('Ande();');
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('registra o catálogo só quando ele muda, e não a cada mudança do código', () => {
+    // Cada registro avisa sobre a definição inválida: conta quantos houve.
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    onTestFinished(() => consoleError.mockRestore());
+    const definitions = [...DEFINITIONS, { type: 'girar', message0: 'Girar %1' }];
+    const { rerender } = render(
+      <BlocksWorkspace state={stateWith('andar')} definitions={definitions} />,
+    );
+
+    rerender(<BlocksWorkspace state={stateWith('andar', 'pare')} definitions={definitions} />);
+    rerender(<BlocksWorkspace state={stateWith('pare')} definitions={definitions} />);
+
+    expect(consoleError).toHaveBeenCalledOnce();
+  });
+
   it('troca os blocos exibidos quando o estado muda', () => {
     const { workspace, rerender } = renderWorkspace(stateWith('andar'));
 
-    rerender(<BlocksWorkspace state={stateWith('pare', 'pare')} />);
+    rerender(<BlocksWorkspace state={stateWith('pare', 'pare')} definitions={DEFINITIONS} />);
 
     expect(workspace.getTopBlocks(true).map((block) => block.type)).toEqual(['pare', 'pare']);
+  });
+
+  it('limpa os blocos quando o estado fica vazio', () => {
+    const { workspace, rerender } = renderWorkspace(stateWith('andar', 'pare'));
+
+    rerender(<BlocksWorkspace state={EMPTY_WORKSPACE} definitions={DEFINITIONS} />);
+
+    expect(workspace.getAllBlocks(false)).toHaveLength(0);
   });
 
   it('acompanha o tamanho do painel e mostra a barra só quando os blocos não cabem', () => {
@@ -166,7 +214,12 @@ describe('BlocksWorkspace', () => {
     expect(svg).toHaveAttribute('height', '640px');
     expect(scrollbar).toHaveAttribute('display', 'none');
 
-    rerender(<BlocksWorkspace state={stateWith(...Array<string>(20).fill('andar'))} />);
+    rerender(
+      <BlocksWorkspace
+        state={stateWith(...Array<string>(20).fill('andar'))}
+        definitions={DEFINITIONS}
+      />,
+    );
 
     expect(scrollbar).not.toHaveAttribute('display', 'none');
   });

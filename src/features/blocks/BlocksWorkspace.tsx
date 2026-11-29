@@ -1,7 +1,9 @@
 import * as Blockly from 'blockly/core';
 import { useEffect, useRef } from 'react';
 import './blocklySetup';
+import type { BlocklyBlockDefinition } from '../functions/functionsApi';
 import { blocksTheme } from './blocksTheme';
+import { registerBlocks } from './registerBlocks';
 import type { WorkspaceState } from './types';
 
 /** Espaço entre os blocos empilhados, como no protótipo. */
@@ -63,13 +65,23 @@ function updateScrollbar(workspace: Blockly.WorkspaceSvg) {
   workspace.scrollbar?.setContainerVisible(scrollHeight > viewHeight);
 }
 
+/** Mantém só os blocos dos tipos que podem ser exibidos, na mesma ordem. */
+function onlyTypes({ blocks }: WorkspaceState, types: ReadonlySet<string>): WorkspaceState {
+  return blocks
+    ? { blocks: { ...blocks, blocks: blocks.blocks.filter((block) => types.has(block.type)) } }
+    : {};
+}
+
 type BlocksWorkspaceProps = {
   state: WorkspaceState;
+  /** Definições do catálogo para os tipos de bloco usados no estado. */
+  definitions: readonly BlocklyBlockDefinition[];
 };
 
-export function BlocksWorkspace({ state }: BlocksWorkspaceProps) {
+export function BlocksWorkspace({ state, definitions }: BlocksWorkspaceProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const workspaceRef = useRef<Blockly.WorkspaceSvg | null>(null);
+  const typesRef = useRef<ReadonlySet<string>>(new Set());
 
   // Cria o workspace uma única vez e o descarta ao sair da tela.
   useEffect(() => {
@@ -91,13 +103,19 @@ export function BlocksWorkspace({ state }: BlocksWorkspaceProps) {
     };
   }, []);
 
-  // Troca os blocos exibidos sempre que o estado muda.
+  // Registra os tipos só quando o catálogo muda, não a cada alteração do
+  // código. Precisa vir antes do efeito que carrega os blocos.
+  useEffect(() => {
+    typesRef.current = registerBlocks(definitions);
+  }, [definitions]);
+
+  // Troca os blocos exibidos sempre que o estado ou o catálogo muda.
   useEffect(() => {
     const workspace = workspaceRef.current!;
-    Blockly.serialization.workspaces.load(state, workspace);
+    Blockly.serialization.workspaces.load(onlyTypes(state, typesRef.current), workspace);
     stackVertically(workspace);
     updateScrollbar(workspace);
-  }, [state]);
+  }, [state, definitions]);
 
   return <div ref={containerRef} data-testid="blocks-workspace" className="h-full" />;
 }
