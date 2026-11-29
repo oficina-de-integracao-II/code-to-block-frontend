@@ -124,3 +124,21 @@ body .zelos-renderer.code-to-blocks-theme .blocklyMainBackground {
 .injectionDiv svg[display='none'] {
   display: none;
 }
+
+/* Rastreabilidade bloco ↔ linha (RF15): o bloco ligado à linha do cursor ou
+   clicado ganha contorno color/primary com brilho, e a linha que originou o
+   bloco clicado ganha um fundo claro no editor. */
+body .zelos-renderer.code-to-blocks-theme .blocklyBlockCanvas .blocklyBlock {
+  cursor: pointer;
+}
+
+body .zelos-renderer.code-to-blocks-theme .code-to-blocks-traced > .blocklyPath {
+  stroke: var(--color-primary);
+  stroke-width: 4px;
+  filter: drop-shadow(0 0 5px var(--color-primary));
+}
+
+.monaco-editor .view-overlays .code-to-blocks-traced-line {
+  background: rgb(143 199 255 / 22%);
+  box-shadow: inset 3px 0 0 var(--color-code-keyword);
+}

@@ -63,3 +63,46 @@ test('digitar no editor atualiza os blocos', async ({ page }) => {
   await expect(blocks.first()).toContainText('Andar();');
   await expect(panel).not.toContainText('Pare();');
 });
+
+test('bloco e linha ficam ligados nos dois sentidos', async ({ page }) => {
+  await page.goto('/app');
+
+  const panel = page.getByRole('region', { name: 'Painel de blocos' });
+  const blocks = panel.locator('.blocklyBlockCanvas .blocklyBlock');
+  const traced = panel.locator('.blocklyBlock.code-to-blocks-traced');
+  const editor = page.getByRole('region', { name: 'Editor' }).locator('.monaco-editor');
+  const tracedLine = editor.locator('.code-to-blocks-traced-line');
+  await expect(page.getByRole('region', { name: 'Painel de funções' })).toContainText('Andar');
+
+  await editor.click();
+  await page.keyboard.type('Andar();');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Pare();');
+  await expect(blocks).toHaveCount(2);
+
+  // O cursor está na segunda linha.
+  await expect(traced).toHaveText('Pare();');
+  await page.keyboard.press('ArrowUp');
+  await expect(traced).toHaveText('Andar();');
+
+  // Clicar no bloco destaca a linha dele no editor.
+  await blocks.nth(1).click();
+  await expect(traced).toHaveText('Pare();');
+  await expect(tracedLine).toHaveCount(1);
+  const lineBox = (await tracedLine.boundingBox())!;
+  const textBox = (await editor.locator('.view-line', { hasText: 'Pare' }).boundingBox())!;
+  expect(Math.abs(lineBox.y - textBox.y)).toBeLessThan(2);
+
+  // Clicar fora remove os dois destaques.
+  await page.getByRole('heading', { name: 'Code to Blocks' }).click();
+  await expect(tracedLine).toHaveCount(0);
+  await expect(traced).toHaveCount(0);
+
+  // Clicar na área vazia do painel também.
+  await blocks.first().click();
+  await expect(tracedLine).toHaveCount(1);
+  const workspace = (await panel.getByTestId('blocks-workspace').boundingBox())!;
+  await page.mouse.click(workspace.x + workspace.width / 2, workspace.y + workspace.height - 20);
+  await expect(tracedLine).toHaveCount(0);
+  await expect(traced).toHaveCount(0);
+});

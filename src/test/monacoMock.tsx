@@ -25,6 +25,9 @@ function textModel(text: string) {
   };
 }
 
+/** Disparado no <textarea> para simular uma mudança sem texto. */
+export const EMPTY_CHANGE_EVENT = 'monaco:empty-change';
+
 /**
  * Substitui o Monaco nos testes por um <textarea>, já que o jsdom não
  * suporta o editor real. Simula apenas o necessário: onChange, onMount
@@ -32,12 +35,32 @@ function textModel(text: string) {
  * setPosition e pushUndoStop. Os marcadores de erro aparecem numa lista,
  * com o intervalo em `data-range` (linha:coluna-linha:coluna). As sugestões
  * da palavra antes do cursor aparecem em outra lista; clicar aceita.
+ * O cursor e o foco são os do textarea, e as linhas decoradas aparecem numa
+ * lista no formato `inicial-final`.
  */
 export function MockMonacoEditor({ defaultValue, onChange, onMount, options }: EditorProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const providerRef = useRef<languages.CompletionItemProvider | null>(null);
   const [markers, setMarkers] = useState<editor.IMarkerData[]>([]);
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const [decorations, setDecorations] = useState<editor.IModelDeltaDecoration[]>([]);
+  const cursorListeners = useRef(new Set<() => void>());
+  const focusListeners = useRef(new Set<() => void>());
+  const blurListeners = useRef(new Set<() => void>());
+
+  const emit = (listeners: Set<() => void>) => listeners.forEach((listener) => listener());
+
+  /** Linha do cursor do textarea, na convenção do Monaco. */
+  function cursorPosition() {
+    const textarea = textareaRef.current!;
+    const lines = textarea.value.slice(0, textarea.selectionStart).split('\n');
+    return { lineNumber: lines.length, column: lines.at(-1)!.length + 1 };
+  }
+
+  function subscribe(listeners: Set<() => void>, listener: () => void) {
+    listeners.add(listener);
+    return { dispose: () => listeners.delete(listener) };
+  }
 
   function updateSuggestions() {
     const textarea = textareaRef.current!;
@@ -88,11 +111,24 @@ export function MockMonacoEditor({ defaultValue, onChange, onMount, options }: E
         getFullModelRange: () => ({ getEndPosition: () => textarea.value.length }),
       }),
       setPosition: (offset: number) => textarea.setSelectionRange(offset, offset),
+      getPosition: cursorPosition,
+      hasTextFocus: () => document.activeElement === textarea,
+      onDidChangeCursorPosition: (listener: (event: unknown) => void) =>
+        subscribe(cursorListeners.current, () => listener({ position: cursorPosition() })),
+      onDidFocusEditorText: (listener: () => void) => subscribe(focusListeners.current, listener),
+      onDidBlurEditorText: (listener: () => void) => subscribe(blurListeners.current, listener),
+      createDecorationsCollection: () => ({
+        set: (next: editor.IModelDeltaDecoration[]) => setDecorations(next),
+        clear: () => setDecorations([]),
+      }),
+      revealLinesInCenterIfOutsideViewport: () => {},
       executeEdits: (_source: string, edits: { text: string }[]) => {
         const { selectionStart, selectionEnd, value: current } = textarea;
         const next = current.slice(0, selectionStart) + edits[0].text + current.slice(selectionEnd);
         textarea.value = next;
         onChange?.(next, {} as never);
+        // Como no Monaco, a edição move o cursor mesmo com o editor sem foco.
+        emit(cursorListeners.current);
         return true;
       },
     };
@@ -116,6 +152,9 @@ export function MockMonacoEditor({ defaultValue, onChange, onMount, options }: E
       },
     };
 
+    // O Monaco real pode avisar uma mudança sem texto (`undefined`).
+    textarea.addEventListener(EMPTY_CHANGE_EVENT, () => onChange?.(undefined, {} as never));
+
     onMount?.(instance as never, monaco as never);
     // Monta uma única vez, como o Monaco real.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -131,8 +170,19 @@ export function MockMonacoEditor({ defaultValue, onChange, onMount, options }: E
         onChange={(event) => {
           onChange?.(event.target.value, {} as never);
           updateSuggestions();
+          emit(cursorListeners.current);
         }}
+        onClick={() => emit(cursorListeners.current)}
+        onKeyUp={() => emit(cursorListeners.current)}
+        onFocus={() => emit(focusListeners.current)}
+        onBlur={() => emit(blurListeners.current)}
       />
+      <ul aria-label="Linhas destacadas">
+        {decorations.map(({ range }) => {
+          const lines = `${range.startLineNumber}-${range.endLineNumber}`;
+          return <li key={lines}>{lines}</li>;
+        })}
+      </ul>
       <ul aria-label="Marcadores de erro">
         {markers.map((marker) => {
           const range = `${marker.startLineNumber}:${marker.startColumn}-${marker.endLineNumber}:${marker.endColumn}`;

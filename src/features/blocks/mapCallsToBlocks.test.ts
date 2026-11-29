@@ -62,7 +62,13 @@ describe('mapCallsToBlocks', () => {
     const state = mapCallsToBlocks(parseCalls('Andar();Pare();'), CATALOG);
 
     expect(state).toEqual({
-      blocks: { languageVersion: 0, blocks: [{ type: 'andar' }, { type: 'pare' }] },
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          { type: 'andar', id: 'call-0' },
+          { type: 'pare', id: 'call-1' },
+        ],
+      },
     });
   });
 });

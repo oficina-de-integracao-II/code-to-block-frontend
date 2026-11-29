@@ -12,13 +12,22 @@ const BlocksWorkspace = lazy(() =>
 );
 
 const NO_CALLS: readonly FunctionCallNode[] = [];
+const NO_BLOCKS: readonly string[] = [];
 
 type BlocksPanelProps = {
   /** Chamadas válidas do código, na ordem do editor. */
   calls?: readonly FunctionCallNode[];
+  /** IDs dos blocos destacados (ver `blockIdFor`). */
+  highlightedIds?: readonly string[];
+  /** Clique num bloco (com o ID) ou na área vazia do painel (`null`). */
+  onSelectBlock?: (blockId: string | null) => void;
 };
 
-export function BlocksPanel({ calls = NO_CALLS }: BlocksPanelProps) {
+export function BlocksPanel({
+  calls = NO_CALLS,
+  highlightedIds = NO_BLOCKS,
+  onSelectBlock,
+}: BlocksPanelProps) {
   const { functions, functionsByName } = useFunctions();
   // Comparado como texto: se os blocos não mudaram (ex.: só um comentário foi
   // digitado), o estado continua o mesmo objeto e o workspace não é recarregado.
@@ -46,7 +55,12 @@ export function BlocksPanel({ calls = NO_CALLS }: BlocksPanelProps) {
       <div className="min-h-0 flex-1">
         <BlocksErrorBoundary>
           <Suspense fallback={<p className="text-sm text-ink-muted">Carregando blocos...</p>}>
-            <BlocksWorkspace state={state} definitions={definitions} />
+            <BlocksWorkspace
+              state={state}
+              definitions={definitions}
+              highlightedIds={highlightedIds}
+              onSelectBlock={onSelectBlock}
+            />
           </Suspense>
         </BlocksErrorBoundary>
       </div>
