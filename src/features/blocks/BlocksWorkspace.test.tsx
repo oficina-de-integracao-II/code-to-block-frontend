@@ -150,6 +150,21 @@ describe('BlocksWorkspace', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
+  it('registra o catálogo só quando ele muda, e não a cada mudança do código', () => {
+    // Cada registro avisa sobre a definição inválida: conta quantos houve.
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    onTestFinished(() => consoleError.mockRestore());
+    const definitions = [...DEFINITIONS, { type: 'girar', message0: 'Girar %1' }];
+    const { rerender } = render(
+      <BlocksWorkspace state={stateWith('andar')} definitions={definitions} />,
+    );
+
+    rerender(<BlocksWorkspace state={stateWith('andar', 'pare')} definitions={definitions} />);
+    rerender(<BlocksWorkspace state={stateWith('pare')} definitions={definitions} />);
+
+    expect(consoleError).toHaveBeenCalledOnce();
+  });
+
   it('troca os blocos exibidos quando o estado muda', () => {
     const { workspace, rerender } = renderWorkspace(stateWith('andar'));
 

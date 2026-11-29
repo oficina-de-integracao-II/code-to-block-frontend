@@ -4,6 +4,12 @@ import type { BlocklyBlockDefinition } from '../functions/functionsApi';
 
 const ICON_EXTENSION = 'code_to_blocks_icon';
 
+/**
+ * Cor da categoria "Outras" do protótipo, para definições sem `colour` (o
+ * campo é opcional no catálogo e, sem ele, o Blockly pinta o bloco de preto).
+ */
+const DEFAULT_COLOUR = '#73b948';
+
 /** Ícone de 20px antes do nome, como no componente "Bloco" do protótipo. */
 function addIcon(this: Blockly.Block) {
   this.inputList[0].insertFieldAt(0, new Blockly.FieldImage(blockIcon, 20, 20, ''));
@@ -50,6 +56,7 @@ export function registerBlocks(definitions: readonly BlocklyBlockDefinition[]) {
   Blockly.common.defineBlocksWithJsonArray(
     definitions.map((definition) => ({
       ...definition,
+      colour: definition.colour ?? DEFAULT_COLOUR,
       // Mantém as extensões que a definição do catálogo já tiver.
       extensions: [
         ...(Array.isArray(definition.extensions) ? definition.extensions : []),
