@@ -13,8 +13,8 @@ import { blockIdFor } from './mapCallsToBlocks';
 export const SYNC_DELAY_MS = 300;
 
 /**
- * Painel de blocos ligado ao editor (RF13). Só as chamadas válidas viram
- * blocos: um comando com erro não remove os demais (RF16), e o erro é
+ * Painel de blocos ligado ao editor (RF12, RF15). Só as chamadas válidas viram
+ * blocos: um comando com erro não remove os demais (RF11), e o erro é
  * sublinhado no editor (`useErrorMarkers`).
  *
  * Também liga cada bloco à linha de origem (RF15), nos dois sentidos: o bloco
