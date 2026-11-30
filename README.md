@@ -6,7 +6,7 @@ Aplicação web que permite ao usuário escrever chamadas de funções pré-defi
 
 ## Sumário
 
-- [Requisitos Funcionais](#requisitos-funcionais)
+- [Requisitos](#requisitos)
 - [Arquitetura](#arquitetura)
 - [Tecnologias](#tecnologias)
 - [Estrutura de Pastas](#estrutura-de-pastas)
@@ -15,9 +15,9 @@ Aplicação web que permite ao usuário escrever chamadas de funções pré-defi
 - [Estratégia de Testes](#estratégia-de-testes)
 - [Cronograma](#cronograma)
 
-## Requisitos Funcionais
+## Requisitos
 
-Os requisitos funcionais estão documentados em [REQUISITOS.md](./REQUISITOS.md).
+Os requisitos funcionais e não funcionais estão documentados em [REQUISITOS.md](./REQUISITOS.md).
 
 ## Arquitetura
 
@@ -25,9 +25,10 @@ O diagrama de arquitetura (módulos do frontend, backend e fluxo principal) est�
 
 - **Editor de código:** recebe as chamadas de funções escritas pelo usuário, sugere as funções do catálogo enquanto ele digita (fora de comentários) e sublinha os erros apontados pelo parser, com a mensagem ao passar o mouse.
 - **Parser/interpretador:** identifica as funções conhecidas no código, no próprio frontend.
-- **Renderizador de blocos:** representa visualmente as chamadas reconhecidas em um painel Blockly somente leitura (sem toolbox e sem mover, editar ou excluir blocos), com um bloco por chamada, na ordem do código, empilhados verticalmente e com rolagem. O painel acompanha o editor com um debounce de 300 ms (RNF01: até 1 segundo); comandos com erro ficam de fora e são sublinhados no editor, sem remover os blocos válidos. Bloco e linha ficam ligados (RF14): clicar num bloco destaca a linha de origem no editor, e a linha do cursor destaca os blocos dela; o destaque sai ao clicar fora ou ao deixar o editor. Como o Blockly ignora o ponteiro nos blocos em somente leitura, o clique é lido direto do SVG. Os tipos de bloco vêm da `blocoDefinicao` de cada função do catálogo.
+- **Renderizador de blocos:** representa visualmente as chamadas reconhecidas em um painel Blockly somente leitura (sem toolbox e sem mover, editar ou excluir blocos), com um bloco por chamada, na ordem do código, empilhados verticalmente e com rolagem; um bloco mais largo que o painel (nome de função longo) rola para o lado, e cada barra de rolagem só aparece quando precisa. O painel acompanha o editor com um debounce de 300 ms (RNF01: até 1 segundo); comandos com erro ficam de fora e são sublinhados no editor, sem remover os blocos válidos. Bloco e linha ficam ligados (RF14): clicar num bloco destaca a linha de origem no editor, e a linha do cursor destaca os blocos dela; o destaque sai ao clicar fora ou ao deixar o editor. Como o Blockly ignora o ponteiro nos blocos em somente leitura, o clique é lido direto do SVG. Os tipos de bloco vêm da `blocoDefinicao` de cada função do catálogo.
 - **Painel de funções:** apresenta o catálogo de funções disponibilizado pelo backend.
 - **Projetos (`features/projects`):** o botão "Guardar" da barra superior salva o código e o estado dos blocos (RF17). Na primeira vez, um diálogo pede o nome e cria o projeto (`POST /projects`); depois, "Guardar" atualiza o mesmo projeto (`PUT /projects/{id}`). Um ponto ao lado do nome e uma faixa avisam sobre alterações não salvas, e um toast confirma o salvamento ou mostra o erro. Antes de enviar, o salvamento espera o catálogo de funções (sem ele o projeto iria sem os blocos) e confere os limites do backend: 10.000 caracteres de código e 50.000 de blocos (JSON). Se o projeto aberto tiver sido apagado, o aviso explica, e o próximo "Guardar" cria um projeto novo com o código atual. O botão "Projetos" lista os projetos do usuário em páginas (`GET /projects`), com uma miniatura dos blocos; abrir um projeto preenche o editor e os blocos se refazem a partir do código (RF18), e apagar pede confirmação (`DELETE /projects/{id}`). Abrir outro projeto ou sair (logout) com alterações não salvas pede para descartá-las, e fechar ou recarregar a aba nesse estado mostra o aviso do navegador. Enquanto guarda ou apaga, o diálogo não fecha, e a resposta de um salvamento que chega depois de abrir outro projeto é ignorada.
+- **Administração de funções (`features/admin`, rota `/admin`):** só para o perfil ADMIN (RF19), pelo botão "Administração" da área de trabalho. Lista o catálogo e permite criar, editar e apagar funções (`POST /functions`, `PUT` e `DELETE /functions/{id}`), com pré-visualização do bloco desenhada como no painel. Os erros de validação do backend aparecem nos campos correspondentes, e a falta de permissão (403) tem uma mensagem própria. Depois de cada mudança o catálogo é recarregado. Enquanto uma função é salva, a lista fica travada, e enquanto é apagada, a confirmação não fecha; apagar uma função que já não existe (404) conta como apagada.
 - **Telas e navegadores (RNF02, RNF05):** o foco é o desktop. A partir de 1280px a área de trabalho mostra as três colunas lado a lado, com o editor sempre a mais larga: 340 | editor | 480 (medidas do protótipo) a partir de 1536px, e 280 | editor | 360 entre 1280 e 1535px. Entre 1024 e 1279px os blocos ficam abaixo do editor, e no celular as colunas se empilham. Os navegadores suportados são Chromium (Chrome e Edge) e Firefox.
 - **Exportação `.ino` (RF20):** o botão "Exportar .ino" baixa o código como sketch do Arduino (`src/features/export/generateIno.ts`). Fica desabilitado com o código vazio ou com erro, para o arquivo não divergir do que foi escrito. O nome do arquivo é o do projeto sem acentos e espaços (`projeto.ino` enquanto não há projeto salvo). Modelo do arquivo: as definições das funções usadas, uma vez cada e na ordem do primeiro uso, um `setup()` que configura como saída os pinos dos motores (5 e 6, fixos no robô; constante `MOTOR_PINS`) e as chamadas no `loop()`, na ordem do código:
 
@@ -55,12 +56,13 @@ O diagrama de arquitetura (módulos do frontend, backend e fluxo principal) est�
   }
   ```
 
+- **Carregamento, erro e vazio (RNF02):** toda chamada à API mostra que está carregando (esqueleto, texto com `role="status"` ou botão com "…", como "Guardando…" e "Apagando…"), e toda lista tem um estado vazio. Ao carregar uma lista, o erro aparece no lugar dela com "Tentar de novo", como nos frames do protótipo. Ao guardar ou apagar algo, o erro de rede ou do servidor vira um toast; erros de validação ficam no próprio campo, e uma recusa do backend que não aponta um campo fica no formulário até a próxima tentativa. Os toasts vêm do `ToastProvider`, um por área logada (`/app` e `/admin`): as telas chamam `useToast()`, aparece um aviso por vez, e ele sai junto com a sessão, sem chegar à tela de login. Quando o projeto não pode ser guardado por um motivo que tentar de novo não resolve (limite de tamanho, catálogo sem carregar, projeto apagado), o toast mostra esse motivo. Com `apiErrorMessage` (`services/apiErrors.ts`), o erro de rede (servidor sem resposta) mostra "Perdi a conexão. Vamos tentar de novo?", e o erro do servidor mostra a mensagem da ação.
 - **Autenticação:** cadastro e login com e-mail/senha, login com Google (Google Identity Services), logout, contexto de sessão (`AuthContext`) com persistência do token, e rotas protegidas (`ProtectedRoute`/`PublicOnlyRoute`).
 - **API backend:** fornece o catálogo e oferece operações para autenticação e gerenciamento de projetos.
 
 Fluxo principal:
 
-1. O usuário realiza o login.
+1. O usuário realiza o login (e-mail e senha ou Google).
 2. O frontend consulta o catálogo de funções da API.
 3. O usuário escreve chamadas de funções no editor.
 4. O parser identifica as chamadas conhecidas.
@@ -102,23 +104,28 @@ code-to-block-frontend/
 ├── e2e/                         # Testes E2E (Playwright) e smoke contra o backend real
 ├── public/                      # Arquivos estáticos (inclui as imagens do Blockly)
 ├── src/
-│   ├── app/router.tsx           # Rotas e provedores de cada área
+│   ├── app/router.tsx           # Rotas (/login, /register, /app e /admin) e provedores de cada área
 │   ├── assets/                  # Ícones, logo e mascote do protótipo
 │   ├── components/
 │   │   ├── layout/              # Estrutura das telas (área de trabalho, login)
-│   │   └── ui/                  # Componentes do protótipo (botão, campo, toast, diálogo)
+│   │   └── ui/                  # Componentes do protótipo (botão, campo, diálogo, toast e ToastProvider)
 │   ├── features/
-│   │   ├── auth/                # Cadastro, login, Google, sessão e rotas protegidas
+│   │   ├── admin/               # Administração do catálogo de funções (rota /admin)
+│   │   ├── auth/                # Cadastro, login, Google, sessão e rotas protegidas (inclusive a de ADMIN)
 │   │   ├── blocks/              # Painel Blockly e mapeamento de chamadas para blocos
 │   │   ├── editor/              # Editor Monaco, sugestões e parser
 │   │   ├── export/              # Exportação do sketch .ino
 │   │   ├── functions/           # Catálogo de funções e detalhes de cada uma
 │   │   └── projects/            # Guardar, listar, abrir e apagar projetos
 │   ├── hooks/                   # Hooks reutilizáveis
-│   ├── services/api.ts          # Cliente HTTP da API
+│   ├── services/
+│   │   ├── api.ts               # Cliente HTTP da API
+│   │   └── apiErrors.ts         # Mensagem de erro das ações (sem conexão ou falha do servidor)
 │   ├── test/                    # Setup dos testes, MSW e mock do Monaco
 │   ├── types/                   # Tipos globais (Google Identity Services)
-│   └── main.tsx
+│   ├── App.tsx                  # Componente raiz, que renderiza o AppRouter (com App.test.tsx)
+│   ├── index.css                # Tailwind e tokens visuais do protótipo
+│   └── main.tsx                 # Ponto de entrada: monta o App
 ├── .env.example
 ├── package.json                 # Dependências e scripts
 ├── playwright.config.ts         # Suíte E2E principal (API simulada)
@@ -196,7 +203,7 @@ Os testes de unidade e de componentes usam Vitest, React Testing Library e MSW; 
 - **Unitários:** funções isoladas, como o parser e o mapeamento de funções para blocos.
 - **Componentes:** comportamento e renderização de componentes React.
 - **Integração com API:** chamadas HTTP utilizando MSW para simular as respostas do backend.
-- **E2E:** fluxos completos no navegador com Playwright (`e2e/`), com a API simulada por `page.route` para rodar sem o backend. Cada teste roda em Chromium e Firefox, nos tamanhos 1920x1080 (protótipo) e 1280x720 (o menor com as três colunas): projetos `chromium-1920`, `chromium-1280`, `firefox-1920` e `firefox-1280`. O Edge usa o Chromium, então é coberto por ele. `e2e/layout.spec.ts` confere as colunas lado a lado, com o editor como a mais larga, e que a página não rola para o lado.
+- **E2E:** fluxos completos no navegador com Playwright (`e2e/`), com a API simulada por `page.route` para rodar sem o backend. Cada teste roda em Chromium e Firefox, nos tamanhos 1920x1080 (protótipo) e 1280x720 (o menor com as três colunas): projetos `chromium-1920`, `chromium-1280`, `firefox-1920` e `firefox-1280`. O Edge usa o Chromium, então é coberto por ele. `e2e/layout.spec.ts` confere as colunas lado a lado, com o editor como a mais larga, que a página não rola para o lado e que um bloco mais largo que o painel rola até o fim.
 - **Fluxos principais (E2E):** cada fluxo crítico tem seu arquivo em `e2e/`. São eles:
   - `auth.spec.ts`: cadastro, login com e-mail e senha, logout e login com o Google.
   - `editor-blocks.spec.ts`: escrever o código e ver os blocos.
@@ -205,7 +212,7 @@ Os testes de unidade e de componentes usam Vitest, React Testing Library e MSW; 
 
   O login com o Google usa um stub (`e2e/googleStub.ts`): o `page.route` troca o script do Google Identity Services por um botão que devolve uma credencial de teste, e o `VITE_GOOGLE_CLIENT_ID` do servidor de teste é falso. Toda spec que passa pela tela de login usa esse stub; sem ele, o app baixaria o script de verdade, e o teste passaria a depender da rede e do Google.
 - **Smoke contra o backend real:** `e2e/backend.smoke.ts` roda o fluxo principal sem API simulada: cadastro, catálogo do seed, blocos e projeto guardado e reaberto do banco. Roda com `npm run test:e2e:backend` (`playwright.backend.config.ts`). Os arquivos `*.smoke.ts` ficam fora da suíte principal, que só roda `*.spec.ts`. Cada execução cadastra um e-mail novo, para poder repetir no mesmo banco.
-- **Desempenho:** `e2e/render-performance.spec.ts` comprova o RNF01 no Chromium em 1280x720 (só no projeto `chromium-1280`): 100 chamadas viram blocos em menos de 1 segundo depois da digitação. O tempo medido aparece no log da execução e no relatório do Playwright. O teste roda sem repetições: passar do limite uma vez já falha o teste e o CI.
+- **Desempenho:** `e2e/render-performance.spec.ts` comprova o RNF01 no Chromium em 1280x720, no projeto `desempenho`, que só começa quando os outros terminam: a medição roda sozinha na máquina, sem disputar com os demais testes. 100 chamadas viram blocos em menos de 1 segundo depois da digitação. O tempo medido aparece no log da execução e no relatório do Playwright. O teste roda sem repetições: passar do limite uma vez já falha o teste e o CI.
 
 Os testes devem ficar próximos dos módulos correspondentes ou em arquivos `.test.ts` e `.test.tsx`, seguindo o padrão adotado pelo projeto.
 
@@ -230,6 +237,8 @@ A cobertura mínima fica em `vite.config.ts` e é verificada no CI: abaixo dela,
 | Escopo | Mínimo (instruções, branches, funções e linhas) |
 |---|---|
 | Todo o código de `src/` | 90% |
+| Editor (`src/features/editor/`) | 70%, para uma queda no módulo não ficar escondida pelo total |
+| Blocos (`src/features/blocks/`) | 70%, pelo mesmo motivo |
 | Parser (`src/features/editor/parser/`) | 90%, exigido desde a task do parser; continua mesmo se o mínimo global mudar |
 
 A cada execução, o CI publica o resumo da cobertura na página da execução do PR e anexa o relatório HTML como artefato (`coverage-report`).
@@ -248,8 +257,13 @@ O GitHub Actions executa:
 
 ## Cronograma
 
-| Sprint | Entregas planejadas |
+O trabalho foi dividido em marcos (milestones das issues), todos entregues:
+
+| Marco | Entregas |
 |---|---|
-| 0 | Configuração do projeto, documentação e infraestrutura de testes. |
-| 1 | Editor de código e integração inicial com Blockly. |
-| 2 | Parser, mapeamento de funções para blocos, integração com a API e testes das funcionalidades. |
+| M0 - Setup e infraestrutura de testes | Projeto React + TypeScript com Vite, CI, Vitest e MSW, Playwright e estrutura base (rotas, layout e cliente HTTP). |
+| M1 - Autenticação | Cadastro, login com e-mail e senha, login com o Google, logout e rotas protegidas. |
+| M2 - Catálogo e editor | Catálogo de funções, painel e detalhe das funções, editor Monaco, parser, marcadores de erro e autocomplete. |
+| M3 - Visualização em blocos | Painel Blockly somente leitura, mapeamento para blocos, sincronização em tempo real, ligação entre bloco e linha e teste de desempenho. |
+| M4 - Projetos | Guardar, listar, abrir e apagar projetos, exportação `.ino` e administração de funções. |
+| M5 - Qualidade e entrega | Estados de carregamento, erro e vazio, responsividade e navegadores, suíte E2E e documentação final. |

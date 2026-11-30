@@ -1,6 +1,6 @@
 # Requisitos — Ferramenta de Tradução Arduino → Blocos Visuais
 
-Este documento reúne todos os requisitos funcionais (RF) do projeto, independentemente de qual repositório (frontend ou backend) os implementa.
+Este documento reúne os requisitos funcionais (RF) e não funcionais (RNF) do projeto, independentemente de qual repositório (frontend ou backend) os implementa.
 
 ---
 
@@ -27,6 +27,19 @@ Este documento reúne todos os requisitos funcionais (RF) do projeto, independen
 | RF17 | O sistema deve permitir salvar um "projeto" (conjunto de código + estado dos blocos) vinculado ao usuário. |
 | RF18 | O sistema deve permitir carregar um projeto salvo anteriormente. |
 | RF19 | Um usuário administrador pode cadastrar novas funções pré-definidas (nome, código Arduino, bloco visual correspondente). |
+| RF20 | O sistema deve permitir exportar o código do editor como um sketch do Arduino (arquivo `.ino`). |
+
+---
+
+## Requisitos Não Funcionais (RNF)
+
+| ID | Descrição |
+|---|---|
+| RNF01 | Os blocos devem ser atualizados em até 1 segundo depois da digitação, mesmo com 100 chamadas no editor. |
+| RNF02 | A interface deve dar retorno consistente (carregamento, erro e vazio) e ser utilizável no desktop, a partir de 1280px. |
+| RNF04 | O código deve ter qualidade verificável: CI com lint, testes, cobertura mínima e documentação atualizada. |
+| RNF05 | A aplicação deve funcionar em navegadores Chromium (Chrome e Edge) e no Firefox. |
+| RNF06 | O catálogo de funções deve vir da API, sem nomes de função fixos na interface. |
 
 ---
 
@@ -55,3 +68,9 @@ Para orientar a divisão de trabalho entre os dois repositórios (frontend e bac
 | RF17 | Backend (persistência) + Frontend (interface) |
 | RF18 | Backend (persistência) + Frontend (interface) |
 | RF19 | Backend (persistência) + Frontend (interface) |
+| RF20 | Frontend |
+| RNF01 | Frontend |
+| RNF02 | Frontend |
+| RNF04 | Backend + Frontend |
+| RNF05 | Frontend |
+| RNF06 | Backend (dados) + Frontend (exibição) |
