@@ -2,12 +2,14 @@ import axios from 'axios';
 import { useCallback, useRef, useState } from 'react';
 import { Toast, type ToastType } from '../../components/ui/Toast';
 import { ToolbarButton } from '../../components/ui/ToolbarButton';
-import { useProject } from './ProjectContext';
+import { SaveProjectError, useProject } from './ProjectContext';
 import { SaveProjectDialog } from './SaveProjectDialog';
 
 type Feedback = { id: number; type: ToastType; message: string };
 
 function saveErrorMessage(error: unknown) {
+  if (error instanceof SaveProjectError) return error.message;
+
   // Sem resposta do servidor: texto do toast de erro do protótipo.
   if (axios.isAxiosError(error) && !error.response) {
     return 'Perdi a conexão. Vamos tentar de novo?';

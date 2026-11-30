@@ -6,6 +6,7 @@ import { useEditor } from '../../features/editor/EditorContext';
 import { EditorErrorBoundary } from '../../features/editor/EditorErrorBoundary';
 import { FunctionsPanel } from '../../features/functions/FunctionsPanel';
 import { LogoutButton } from '../../features/auth/LogoutButton';
+import { useProject } from '../../features/projects/ProjectContext';
 import { ProjectName } from '../../features/projects/ProjectName';
 import { ProjectsButton } from '../../features/projects/ProjectsButton';
 import { SaveProjectButton } from '../../features/projects/SaveProjectButton';
@@ -18,6 +19,7 @@ const CodeEditor = lazy(() =>
 
 export function AppLayout() {
   const { insertFunctionCall } = useEditor();
+  const { hasUnsavedChanges } = useProject();
 
   return (
     <main className="min-h-screen bg-gray-50 p-6 text-gray-900">
@@ -35,7 +37,7 @@ export function AppLayout() {
           <SaveProjectButton />
           <ProjectsButton />
           <AdminLink />
-          <LogoutButton />
+          <LogoutButton hasUnsavedChanges={hasUnsavedChanges} />
         </div>
       </header>
       <UnsavedChangesNotice />

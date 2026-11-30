@@ -309,4 +309,41 @@ describe('ProjectsDialog', () => {
     act(() => vi.advanceTimersByTime(TOAST_DURATION_MS));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
+
+  it('não volta à lista enquanto apaga, porque o projeto seria apagado mesmo assim', async () => {
+    mockProjects([project(7, 'Meu robô')]);
+    server.use(http.delete(`${API}/projects/:id`, () => delay('infinite')));
+    const { user } = renderWorkspace();
+
+    const list = await openProjectsList(user);
+    await user.click(await within(list).findByRole('button', { name: 'Apagar "Meu robô"' }));
+    await user.click(screen.getByRole('button', { name: 'Apagar' }));
+
+    const confirm = screen.getByRole('alertdialog', { name: 'Apagar "Meu robô"?' });
+    expect(within(confirm).getByRole('button', { name: 'Voltar' })).toBeDisabled();
+    await user.keyboard('{Escape}');
+    expect(confirm).toBeInTheDocument();
+  });
+
+  it('trata como apagado o projeto que já tinha sido removido (404)', async () => {
+    const stored = [project(7, 'Meu robô')];
+    server.use(
+      http.get(`${API}/projects`, () =>
+        HttpResponse.json({ items: stored, page: 1, limit: 5, total: stored.length }),
+      ),
+      http.delete(`${API}/projects/:id`, () => {
+        stored.pop();
+        return new HttpResponse(null, { status: 404 });
+      }),
+    );
+    const { user } = renderWorkspace();
+
+    const dialog = await openProjectsList(user);
+    await user.click(await within(dialog).findByRole('button', { name: 'Apagar "Meu robô"' }));
+    await user.click(screen.getByRole('button', { name: 'Apagar' }));
+
+    // A lista volta a ser montada depois da confirmação.
+    expect(await screen.findByText('Você ainda não guardou nenhum projeto.')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
 });

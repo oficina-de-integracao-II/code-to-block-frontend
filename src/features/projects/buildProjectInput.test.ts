@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import type { FunctionSummary } from '../functions/functionsApi';
-import { buildProjectInput } from './buildProjectInput';
+import { buildProjectInput, projectSizeError } from './buildProjectInput';
 
 function fn(nome: string, type: string): FunctionSummary {
   return {
@@ -47,5 +47,37 @@ describe('buildProjectInput', () => {
 
   it('tira os espaços das pontas do nome', () => {
     expect(buildProjectInput('  Quadrado  ', '', CATALOG).nome).toBe('Quadrado');
+  });
+});
+
+describe('projectSizeError', () => {
+  const blocks = (count: number) => ({
+    blocks: {
+      languageVersion: 0,
+      blocks: Array.from({ length: count }, (_, index) => ({ type: 'a', id: `call-${index}` })),
+    },
+  });
+
+  it('aceita o projeto dentro dos limites do backend', () => {
+    const input = { nome: 'Meu robô', codigoFonte: 'a'.repeat(10_000), estadoBlocos: blocks(1) };
+
+    expect(projectSizeError(input)).toBeNull();
+  });
+
+  it('explica quando o código passa de 10.000 caracteres', () => {
+    const input = { nome: 'Meu robô', codigoFonte: 'a'.repeat(10_001), estadoBlocos: blocks(1) };
+
+    expect(projectSizeError(input)).toBe(
+      'O código passou de 10.000 caracteres. Divida em projetos menores para guardar.',
+    );
+  });
+
+  it('explica quando os blocos passam do limite, mesmo com o código dentro dele', () => {
+    // `A();` repetido cabe no limite do código, mas gera blocos demais.
+    const input = { nome: 'Meu robô', codigoFonte: 'A();'.repeat(2500), estadoBlocos: blocks(2500) };
+
+    expect(projectSizeError(input)).toBe(
+      'São blocos demais para um projeto só. Divida em projetos menores para guardar.',
+    );
   });
 });

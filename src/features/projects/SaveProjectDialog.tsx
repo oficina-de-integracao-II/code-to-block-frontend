@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useCallback, useId, useState, type FormEvent } from 'react';
 import closeIcon from '../../assets/icons/x.svg';
 import beepMascot from '../../assets/mascot/beep.svg';
 import { Button } from '../../components/ui/Button';
@@ -16,7 +16,12 @@ type SaveProjectDialogProps = {
 export function SaveProjectDialog({ isSaving, onSave, onClose }: SaveProjectDialogProps) {
   const [nome, setNome] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const { dialogRef, titleRef } = useModalDialog(onClose);
+  // Fechar durante o salvamento não cancela o `POST`: o projeto seria criado
+  // mesmo assim, com o diálogo já fechado.
+  const close = useCallback(() => {
+    if (!isSaving) onClose();
+  }, [isSaving, onClose]);
+  const { dialogRef, titleRef } = useModalDialog(close);
   const titleId = useId();
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -35,7 +40,7 @@ export function SaveProjectDialog({ isSaving, onSave, onClose }: SaveProjectDial
     <>
       <div
         aria-hidden="true"
-        onClick={onClose}
+        onClick={close}
         className="fixed inset-0 z-40 bg-[rgba(13,20,38,0.55)]"
       />
 
@@ -68,7 +73,13 @@ export function SaveProjectDialog({ isSaving, onSave, onClose }: SaveProjectDial
                 Guardar projeto
               </h2>
             </div>
-            <button type="button" aria-label="Fechar" onClick={onClose} className="cursor-pointer">
+            <button
+              type="button"
+              aria-label="Fechar"
+              disabled={isSaving}
+              onClick={close}
+              className="cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+            >
               <img src={closeIcon} alt="" className="size-6" />
             </button>
           </header>
@@ -93,7 +104,7 @@ export function SaveProjectDialog({ isSaving, onSave, onClose }: SaveProjectDial
           {/* Os botões têm a largura do texto, como no protótipo. */}
           <div className="flex justify-end gap-3">
             <div>
-              <Button type="button" styleVariant="secundario" onClick={onClose}>
+              <Button type="button" styleVariant="secundario" disabled={isSaving} onClick={close}>
                 Cancelar
               </Button>
             </div>

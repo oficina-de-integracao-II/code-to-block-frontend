@@ -8,14 +8,17 @@ import { TOKEN_KEY } from '../../services/api';
 import { AuthProvider } from './AuthProvider';
 import { LogoutButton } from './LogoutButton';
 
-function renderWithSession() {
+function renderWithSession(hasUnsavedChanges = false) {
   localStorage.setItem(TOKEN_KEY, 'token-valido');
 
   return render(
     <MemoryRouter initialEntries={['/app']}>
       <AuthProvider>
         <Routes>
-          <Route path="/app" element={<LogoutButton />} />
+          <Route
+            path="/app"
+            element={<LogoutButton hasUnsavedChanges={hasUnsavedChanges} />}
+          />
           <Route path="/login" element={<h1>Login</h1>} />
         </Routes>
       </AuthProvider>
@@ -51,6 +54,21 @@ describe('LogoutButton', () => {
     expect(
       await screen.findByRole('heading', { name: 'Login' }),
     ).toBeInTheDocument();
+    expect(localStorage.getItem(TOKEN_KEY)).toBeNull();
+  });
+
+  it('pede para descartar as alterações não salvas antes de sair', async () => {
+    const user = userEvent.setup();
+    renderWithSession(true);
+
+    await user.click(screen.getByRole('button', { name: 'Sair' }));
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.getByRole('button', { name: 'Sair' })).toBeInTheDocument();
+    expect(localStorage.getItem(TOKEN_KEY)).toBe('token-valido');
+
+    await user.click(screen.getByRole('button', { name: 'Sair' }));
+    await user.click(screen.getByRole('button', { name: 'Descartar' }));
+    expect(await screen.findByRole('heading', { name: 'Login' })).toBeInTheDocument();
     expect(localStorage.getItem(TOKEN_KEY)).toBeNull();
   });
 });

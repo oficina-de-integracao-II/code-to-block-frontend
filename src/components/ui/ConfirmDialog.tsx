@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useCallback, useId } from 'react';
 import sadBeep from '../../assets/mascot/beep-sad.svg';
 import { useModalDialog } from '../../hooks/useModalDialog';
 import { Button } from './Button';
@@ -10,7 +10,10 @@ type ConfirmDialogProps = {
   confirmLabel: string;
   onCancel: () => void;
   onConfirm: () => void;
-  /** Desabilita a confirmação enquanto ela é processada. */
+  /**
+   * Enquanto a confirmação é processada, não deixa confirmar de novo nem fechar:
+   * fechar não desfaz o que já foi pedido ao servidor.
+   */
   isBusy?: boolean;
 };
 
@@ -27,14 +30,17 @@ export function ConfirmDialog({
   onConfirm,
   isBusy = false,
 }: ConfirmDialogProps) {
-  const { dialogRef, titleRef } = useModalDialog(onCancel);
+  const cancel = useCallback(() => {
+    if (!isBusy) onCancel();
+  }, [isBusy, onCancel]);
+  const { dialogRef, titleRef } = useModalDialog(cancel);
   const titleId = useId();
 
   return (
     <>
       <div
         aria-hidden="true"
-        onClick={onCancel}
+        onClick={cancel}
         className="fixed inset-0 z-40 bg-[rgba(13,20,38,0.55)]"
       />
 
@@ -61,7 +67,7 @@ export function ConfirmDialog({
 
         <div className="flex w-full gap-3">
           <div className="min-w-0 flex-1">
-            <Button type="button" styleVariant="secundario" onClick={onCancel}>
+            <Button type="button" styleVariant="secundario" disabled={isBusy} onClick={cancel}>
               {cancelLabel}
             </Button>
           </div>
