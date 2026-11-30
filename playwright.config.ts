@@ -12,6 +12,12 @@ const VIEWPORTS = {
   1280: { width: 1280, height: 720 },
 };
 
+/**
+ * Endereço do app nos testes: uma porta só deles, para não reaproveitar um
+ * `npm run dev` aberto na 5173, que teria as variáveis do `.env` e não as dos testes.
+ */
+const E2E_URL = 'http://127.0.0.1:5174';
+
 /** Teste de desempenho do RNF01, que roda num projeto só dele. */
 const PERFORMANCE_TEST = /render-performance/;
 
@@ -29,6 +35,9 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,
+  // No CI, um teste que só passa na repetição reprova o job: a suíte precisa ser
+  // estável. As repetições continuam, para o relatório mostrar o que oscilou.
+  failOnFlakyTests: Boolean(process.env.CI),
   reporter: [
     ['list'],
     ['html', { outputFolder: 'playwright-report', open: 'never' }],
@@ -36,7 +45,7 @@ export default defineConfig({
   outputDir: 'test-results',
 
   use: {
-    baseURL: 'http://127.0.0.1:5173',
+    baseURL: E2E_URL,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
@@ -55,9 +64,10 @@ export default defineConfig({
   ],
 
   webServer: {
-    command: 'npm run dev -- --host 127.0.0.1',
-    url: 'http://127.0.0.1:5173',
-    reuseExistingServer: !process.env.CI,
+    command: 'npm run dev -- --host 127.0.0.1 --port 5174 --strictPort',
+    url: E2E_URL,
+    // Sempre um servidor novo, com as variáveis abaixo.
+    reuseExistingServer: false,
     timeout: 30_000,
     // O `.env` não vai para o repositório: sem isto, no CI o app chamaria a API
     // no próprio endereço do Vite, e não no que os testes simulam. O client ID do

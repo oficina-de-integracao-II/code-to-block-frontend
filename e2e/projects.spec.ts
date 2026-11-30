@@ -76,6 +76,10 @@ test('salvar, recarregar a página e abrir o projeto', async ({ page }) => {
   await page.reload();
   await expect(page.getByText('Projeto sem nome')).toBeVisible();
   await expect(blocks).toHaveCount(0);
+  // O Monaco volta a ser carregado sob demanda: espera o editor antes de abrir o
+  // projeto. No servidor de desenvolvimento, com vários navegadores em paralelo,
+  // isso pode passar dos 5 s padrão de uma asserção.
+  await expect(editor).toBeVisible({ timeout: 15_000 });
 
   // Abre o projeto guardado.
   await page.getByRole('button', { name: 'Projetos' }).click();

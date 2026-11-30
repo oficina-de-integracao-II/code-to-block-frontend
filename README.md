@@ -178,7 +178,7 @@ npx playwright install chromium firefox
 npm run test:e2e
 
 # Smoke E2E contra o backend real, que precisa estar no ar em http://localhost:3000,
-# com o seed do catálogo e CORS_ORIGIN=http://127.0.0.1:5173 (ver o README do backend)
+# com o seed do catálogo e CORS_ORIGIN=http://127.0.0.1:5174 (ver o README do backend)
 npm run test:e2e:backend
 ```
 
@@ -238,7 +238,7 @@ O GitHub Actions executa:
 3. Testes automatizados.
 4. Build da aplicação.
 5. Testes E2E (`npm run test:e2e`) em Chromium e Firefox, incluindo o de desempenho.
-6. Smoke E2E contra o backend real, em um job separado (`e2e-backend`): faz o checkout do backend (`develop`), sobe o Postgres pelo `docker-compose.yml` dele, aplica as migrations e o seed, inicia a API e roda `npm run test:e2e:backend`. Se falhar, o log do backend vai junto com o relatório do Playwright.
+6. Smoke E2E contra o backend real, em um job separado (`e2e-backend`): faz o checkout do backend na mesma branch de destino do PR (`develop` ou `main`), sobe o Postgres pelo `docker-compose.yml` dele, aplica as migrations e o seed, inicia a API e roda `npm run test:e2e:backend`. Se falhar, o log do backend vai junto com o relatório do Playwright.
 
 A execução com cobertura também deve ser validada no CI conforme a configuração da tarefa de infraestrutura.
 
