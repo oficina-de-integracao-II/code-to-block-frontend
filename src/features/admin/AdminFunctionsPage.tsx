@@ -173,6 +173,7 @@ export function AdminFunctionsPage() {
           message={DELETE_MESSAGE}
           cancelLabel="Voltar"
           confirmLabel="Apagar"
+          busyLabel="Apagando…"
           isBusy={isDeleting}
           onCancel={cancelDelete}
           onConfirm={() => confirmDelete(toDelete)}

@@ -121,6 +121,15 @@ function fieldOf(message: string): FunctionField | undefined {
 }
 
 /**
+ * O backend recusou o que foi enviado (4xx). A mensagem geral fica no formulário,
+ * junto dos campos, porque tentar de novo sem mudar nada não resolve. Erros de
+ * rede e do servidor (5xx) viram toast.
+ */
+export function isApiRejection(error: unknown) {
+  return axios.isAxiosError(error) && error.response !== undefined && error.response.status < 500;
+}
+
+/**
  * Separa os erros do backend por campo, para mostrá-los no formulário. O que
  * não é de um campo (ou a falta de conexão) vira uma mensagem geral.
  */

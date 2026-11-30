@@ -15,6 +15,8 @@ type ConfirmDialogProps = {
    * fechar não desfaz o que já foi pedido ao servidor.
    */
   isBusy?: boolean;
+  /** Texto do botão de confirmar enquanto processa, como "Apagando…". */
+  busyLabel?: string;
 };
 
 /**
@@ -29,6 +31,7 @@ export function ConfirmDialog({
   onCancel,
   onConfirm,
   isBusy = false,
+  busyLabel = confirmLabel,
 }: ConfirmDialogProps) {
   const cancel = useCallback(() => {
     if (!isBusy) onCancel();
@@ -73,7 +76,7 @@ export function ConfirmDialog({
           </div>
           <div className="min-w-0 flex-1">
             <Button type="button" styleVariant="destrutivo" onClick={onConfirm} disabled={isBusy}>
-              {confirmLabel}
+              {isBusy ? busyLabel : confirmLabel}
             </Button>
           </div>
         </div>

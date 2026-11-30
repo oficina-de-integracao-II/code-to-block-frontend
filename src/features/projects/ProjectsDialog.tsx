@@ -119,6 +119,7 @@ export function ProjectsDialog({ onClose }: { onClose: () => void }) {
           message="Isso não pode ser desfeito."
           cancelLabel="Voltar"
           confirmLabel="Apagar"
+          busyLabel="Apagando…"
           isBusy={isDeleting}
           onCancel={backToList}
           onConfirm={() => confirmDelete(view.project)}

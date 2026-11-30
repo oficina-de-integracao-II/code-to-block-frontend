@@ -337,6 +337,7 @@ describe('ProjectsDialog', () => {
     await user.click(screen.getByRole('button', { name: 'Apagar' }));
 
     const confirm = screen.getByRole('alertdialog', { name: 'Apagar "Meu robô"?' });
+    expect(within(confirm).getByRole('button', { name: 'Apagando…' })).toBeDisabled();
     expect(within(confirm).getByRole('button', { name: 'Voltar' })).toBeDisabled();
     await user.keyboard('{Escape}');
     expect(confirm).toBeInTheDocument();

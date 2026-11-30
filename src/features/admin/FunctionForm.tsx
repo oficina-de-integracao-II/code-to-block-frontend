@@ -7,6 +7,7 @@ import { FUNCTION_NAME_MAX_LENGTH, type FunctionInput } from '../functions/funct
 import { CodeField } from './CodeField';
 import {
   apiFieldErrors,
+  isApiRejection,
   parseBlockDefinition,
   toFunctionInput,
   type FieldErrors,
@@ -30,6 +31,7 @@ type FunctionFormProps = {
 export function FunctionForm({ title, initialValues, onSave, onCancel }: FunctionFormProps) {
   const [values, setValues] = useState(initialValues);
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [generalError, setGeneralError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const { showToast } = useToast();
   const definition = useMemo(
@@ -45,6 +47,7 @@ export function FunctionForm({ title, initialValues, onSave, onCancel }: Functio
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setGeneralError(null);
 
     const { input, errors: jsonErrors } = toFunctionInput(values);
     if (!input) {
@@ -56,10 +59,12 @@ export function FunctionForm({ title, initialValues, onSave, onCancel }: Functio
     try {
       await onSave(input);
     } catch (error) {
-      // Erros de um campo ficam nele; os de rede e de servidor viram um toast.
+      // Erros de um campo ficam nele, e a recusa sem campo fica no formulário;
+      // os de rede e de servidor viram um toast.
       const { fields, general } = apiFieldErrors(error);
       setErrors(fields);
-      if (general) showToast('erro', general);
+      if (general && isApiRejection(error)) setGeneralError(general);
+      else if (general) showToast('erro', general);
     } finally {
       setIsSaving(false);
     }
@@ -125,6 +130,12 @@ export function FunctionForm({ title, initialValues, onSave, onCancel }: Functio
             )}
           </div>
         </section>
+
+        {generalError && (
+          <p role="alert" className="text-sm text-danger-text">
+            {generalError}
+          </p>
+        )}
 
         {/* Os botões têm a largura do texto, como no protótipo. */}
         <div className="flex justify-end gap-3">

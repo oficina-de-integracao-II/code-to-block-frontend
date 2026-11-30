@@ -20,28 +20,30 @@ export function AppRouter() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <ToastProvider>
-          <Routes>
-            <Route
-              path="/login"
-              element={
-                <PublicOnlyRoute>
-                  <LoginPage />
-                </PublicOnlyRoute>
-              }
-            />
-            <Route
-              path="/register"
-              element={
-                <PublicOnlyRoute>
-                  <RegisterPage />
-                </PublicOnlyRoute>
-              }
-            />
-            <Route
-              path="/app"
-              element={
-                <ProtectedRoute>
+        <Routes>
+          <Route
+            path="/login"
+            element={
+              <PublicOnlyRoute>
+                <LoginPage />
+              </PublicOnlyRoute>
+            }
+          />
+          <Route
+            path="/register"
+            element={
+              <PublicOnlyRoute>
+                <RegisterPage />
+              </PublicOnlyRoute>
+            }
+          />
+          <Route
+            path="/app"
+            element={
+              <ProtectedRoute>
+                {/* Os avisos ficam dentro da área logada: saem junto com a sessão,
+                    em vez de aparecer na tela de login. */}
+                <ToastProvider>
                   <FunctionsProvider>
                     <EditorProvider>
                       <ProjectProvider>
@@ -49,26 +51,28 @@ export function AppRouter() {
                       </ProjectProvider>
                     </EditorProvider>
                   </FunctionsProvider>
-                </ProtectedRoute>
-              }
-            >
-              <Route index element={<WorkspacePage />} />
-            </Route>
-            <Route
-              path="/admin"
-              element={
-                <ProtectedRoute>
-                  <AdminRoute>
+                </ToastProvider>
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<WorkspacePage />} />
+          </Route>
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute>
+                <AdminRoute>
+                  <ToastProvider>
                     <FunctionsProvider>
                       <AdminFunctionsPage />
                     </FunctionsProvider>
-                  </AdminRoute>
-                </ProtectedRoute>
-              }
-            />
-            <Route path="*" element={<Navigate to="/app" replace />} />
-          </Routes>
-        </ToastProvider>
+                  </ToastProvider>
+                </AdminRoute>
+              </ProtectedRoute>
+            }
+          />
+          <Route path="*" element={<Navigate to="/app" replace />} />
+        </Routes>
       </AuthProvider>
     </BrowserRouter>
   );
