@@ -1,6 +1,6 @@
 # Code to Block — Frontend
 
-Aplicação web que permitirá ao usuário escrever chamadas de funções pré-definidas do Arduino em um editor de código e visualizar, em tempo real, os blocos de programação correspondentes, em um estilo semelhante ao Blockly.
+Aplicação web que permite ao usuário escrever chamadas de funções pré-definidas do Arduino em um editor de código e visualizar, em tempo real, os blocos de programação correspondentes, em um estilo semelhante ao Blockly.
 
 > **Importante:** o projeto não compila nem executa código Arduino. A proposta é reconhecer chamadas de funções conhecidas e representá-las visualmente em blocos, com base em um catálogo de funções fornecido pelo backend.
 
@@ -11,6 +11,7 @@ Aplicação web que permitirá ao usuário escrever chamadas de funções pré-d
 - [Tecnologias](#tecnologias)
 - [Estrutura de Pastas](#estrutura-de-pastas)
 - [Configuração do Ambiente](#configuração-do-ambiente)
+- [Scripts](#scripts)
 - [Estratégia de Testes](#estratégia-de-testes)
 - [Cronograma](#cronograma)
 
@@ -20,7 +21,7 @@ Os requisitos funcionais estão documentados em [REQUISITOS.md](./REQUISITOS.md)
 
 ## Arquitetura
 
-A arquitetura planejada para a aplicação é composta por:
+O diagrama de arquitetura (módulos do frontend, backend e fluxo principal) está em [docs/arquitetura.md](./docs/arquitetura.md). A aplicação é composta por:
 
 - **Editor de código:** recebe as chamadas de funções escritas pelo usuário, sugere as funções do catálogo enquanto ele digita (fora de comentários) e sublinha os erros apontados pelo parser, com a mensagem ao passar o mouse.
 - **Parser/interpretador:** identifica as funções conhecidas no código, no próprio frontend.
@@ -57,7 +58,7 @@ A arquitetura planejada para a aplicação é composta por:
 - **Autenticação:** cadastro e login com e-mail/senha, login com Google (Google Identity Services), logout, contexto de sessão (`AuthContext`) com persistência do token, e rotas protegidas (`ProtectedRoute`/`PublicOnlyRoute`).
 - **API backend:** fornece o catálogo e oferece operações para autenticação e gerenciamento de projetos.
 
-Fluxo principal planejado:
+Fluxo principal:
 
 1. O usuário realiza o login.
 2. O frontend consulta o catálogo de funções da API.
@@ -67,14 +68,15 @@ Fluxo principal planejado:
 6. O usuário salva o projeto pela API.
 7. O usuário abre um projeto guardado para continuar de onde parou.
 
-A implementação dessas funcionalidades ocorrerá nas próximas etapas do projeto.
-
 ## Tecnologias
 
 | Área | Tecnologia |
 |---|---|
 | Framework | React |
 | Linguagem | TypeScript |
+| Rotas | React Router |
+| Estilos | Tailwind CSS |
+| Cliente HTTP | axios |
 | Editor de código | Monaco Editor (`@monaco-editor/react`) |
 | Blocos visuais | Blockly (`blockly`) |
 | Build e desenvolvimento | Vite |
@@ -83,49 +85,50 @@ A implementação dessas funcionalidades ocorrerá nas próximas etapas do proje
 | Matchers para testes DOM | `@testing-library/jest-dom` |
 | Ambiente DOM de testes | jsdom |
 | Mock de requisições HTTP | MSW |
+| Testes E2E | Playwright (Chromium e Firefox) |
 | Cobertura de testes | Vitest + V8 |
 | Lint | ESLint |
 | Formatação | Prettier |
 | CI | GitHub Actions |
 
-O Blockly está integrado em `features/blocks`: o painel é somente leitura, carregado sob demanda e recebe as chamadas lidas pelo parser (`SyncedBlocksPanel` liga o código do editor ao painel). O mapeador `mapCallsToBlocks` (função pura) as converte no estado do workspace (formato de `Blockly.serialization`), e os tipos de bloco são registrados a partir do catálogo (`registerBlocks`); uma definição inválida no catálogo é ignorada, com aviso no console, sem afetar os demais blocos. Os blocos ficam separados, e não encadeados, como no protótipo (decisão do time registrada no PR do FE-19). Cores do catálogo dadas por matiz (`colour: 230`) são clareadas para o nome em `ink` ficar legível, e um bloco sem `colour` usa a cor da categoria "Outras" do protótipo. Imagens e cursores do Blockly são servidos pelo app a partir de `public/blockly-media` (cópia de `node_modules/blockly/media`, a atualizar junto com o pacote). Nos testes, ele roda no próprio jsdom. O Monaco Editor já está integrado em `features/editor`: é empacotado localmente pelo Vite (sem CDN), carregado sob demanda na área de trabalho, e o código digitado fica disponível via `useEditor()`. Nos testes, o Monaco é substituído por um `<textarea>` (`src/test/monacoMock.tsx`), registrado em `src/test/setup.ts`. Autenticação (cadastro, login, contexto de sessão) e cliente HTTP já estão integrados.
+O Blockly está integrado em `features/blocks`: o painel é somente leitura, carregado sob demanda e recebe as chamadas lidas pelo parser (`SyncedBlocksPanel` liga o código do editor ao painel). O mapeador `mapCallsToBlocks` (função pura) as converte no estado do workspace (formato de `Blockly.serialization`), e os tipos de bloco são registrados a partir do catálogo (`registerBlocks`); uma definição inválida no catálogo é ignorada, com aviso no console, sem afetar os demais blocos. Os blocos ficam separados, e não encadeados, como no protótipo (decisão do time registrada no PR do FE-19). Cores do catálogo dadas por matiz (`colour: 230`) são clareadas para o nome em `ink` ficar legível, e um bloco sem `colour` usa a cor da categoria "Outras" do protótipo. Imagens e cursores do Blockly são servidos pelo app a partir de `public/blockly-media` (cópia de `node_modules/blockly/media`, a atualizar junto com o pacote). Nos testes, ele roda no próprio jsdom. O Monaco Editor fica em `features/editor`: é empacotado localmente pelo Vite (sem CDN), carregado sob demanda na área de trabalho, e o código digitado fica disponível via `useEditor()`. Nos testes, o Monaco é substituído por um `<textarea>` (`src/test/monacoMock.tsx`), registrado em `src/test/setup.ts`.
 
 ## Estrutura de Pastas
 
-Estrutura atual e organização planejada:
-
 ```text
 code-to-block-frontend/
-├── .github/
-│   └── workflows/
-│       └── ci.yml
-├── public/
+├── .github/workflows/ci.yml     # CI: lint, testes, cobertura, build e E2E
+├── docs/arquitetura.md          # Diagramas de arquitetura e do fluxo principal
+├── e2e/                         # Testes E2E (Playwright) e smoke contra o backend real
+├── public/                      # Arquivos estáticos (inclui as imagens do Blockly)
 ├── src/
-│   ├── app/
-│   │   └── router.tsx
+│   ├── app/router.tsx           # Rotas e provedores de cada área
+│   ├── assets/                  # Ícones, logo e mascote do protótipo
 │   ├── components/
-│   │   ├── layout/
-│   │   └── ui/
+│   │   ├── layout/              # Estrutura das telas (área de trabalho, login)
+│   │   └── ui/                  # Componentes do protótipo (botão, campo, toast, diálogo)
 │   ├── features/
-│   │   └── auth/
-│   ├── test/
-│   │   ├── handlers.ts
-│   │   ├── server.ts
-│   │   └── setup.ts
-│   ├── services/
-│   ├── types/
-│   ├── App.tsx
-│   ├── App.test.tsx
+│   │   ├── auth/                # Cadastro, login, Google, sessão e rotas protegidas
+│   │   ├── blocks/              # Painel Blockly e mapeamento de chamadas para blocos
+│   │   ├── editor/              # Editor Monaco, sugestões e parser
+│   │   ├── export/              # Exportação do sketch .ino
+│   │   ├── functions/           # Catálogo de funções e detalhes de cada uma
+│   │   └── projects/            # Guardar, listar, abrir e apagar projetos
+│   ├── hooks/                   # Hooks reutilizáveis
+│   ├── services/api.ts          # Cliente HTTP da API
+│   ├── test/                    # Setup dos testes, MSW e mock do Monaco
+│   ├── types/                   # Tipos globais (Google Identity Services)
 │   └── main.tsx
 ├── .env.example
-├── package.json
-├── vite.config.ts
-├── tsconfig.json
+├── package.json                 # Dependências e scripts
+├── playwright.config.ts         # Suíte E2E principal (API simulada)
+├── playwright.backend.config.ts # Smoke E2E contra o backend real
+├── vite.config.ts               # Vite, Vitest e limites de cobertura
 ├── REQUISITOS.md
 └── README.md
 ```
 
-À medida que as funcionalidades forem desenvolvidas, a estrutura será expandida com componentes, serviços e módulos em `features/`, incluindo `features/editor` e `features/blocks`.
+Cada funcionalidade fica em sua pasta em `features/`, com os componentes, a chamada à API e os testes juntos.
 
 ## Configuração do Ambiente
 
@@ -153,43 +156,40 @@ cp .env.example .env
 - `VITE_API_URL`: URL base da API do backend, usada pelo cliente HTTP (`src/services/api.ts`) e pelas chamadas de autenticação.
 - `VITE_GOOGLE_CLIENT_ID`: Client ID OAuth do Google (o mesmo configurado no backend), usado pelo botão "Entrar com Google" via Google Identity Services. Sem essa variável, o botão não é renderizado e a tela de login mostra uma mensagem de erro, sem travar o restante do formulário.
 
+Nos testes E2E, o Playwright sobe o app com valores próprios (`webServer.env` em `playwright.config.ts`), sem depender do `.env`: `VITE_API_URL=http://localhost:3000`, o endereço que os testes simulam, e um `VITE_GOOGLE_CLIENT_ID` falso, porque o script do Google é trocado por um stub.
+
 ### Executar a aplicação
 
 ```bash
 npm run dev
 ```
 
-### Executar os testes
+O app abre em `http://localhost:5173` e precisa do backend no endereço de `VITE_API_URL` (veja o README do `code-to-block-backend` para subir a API e o banco).
+
+## Scripts
+
+| Script | O que faz |
+|---|---|
+| `npm run dev` | Sobe o app em modo de desenvolvimento (Vite). |
+| `npm run build` | Confere os tipos (`tsc -b`) e gera a versão de produção em `dist/`. |
+| `npm run lint` | Roda o ESLint em todo o projeto. |
+| `npm run test` | Roda os testes de unidade e de componentes (Vitest) uma vez. |
+| `npm run test:watch` | Roda os testes em modo watch. |
+| `npm run test:cov` | Roda os testes com cobertura e falha abaixo do mínimo (veja [Cobertura](#cobertura)). |
+| `npm run test:e2e` | Roda a suíte E2E (Playwright) com a API simulada, em Chromium e Firefox. |
+| `npm run test:e2e:backend` | Roda o smoke E2E contra o backend real. |
+
+Antes do primeiro `test:e2e`, instale os navegadores do Playwright:
 
 ```bash
-# Executar todos os testes uma vez
-npm run test
-
-# Executar em modo watch
-npm run test:watch
-
-# Executar os testes e gerar relatório de cobertura
-npm run test:cov
-
-# Executar os testes E2E (na primeira vez, instale os navegadores)
 npx playwright install chromium firefox
-npm run test:e2e
-
-# Smoke E2E contra o backend real, que precisa estar no ar em http://localhost:3000,
-# com o seed do catálogo e CORS_ORIGIN=http://127.0.0.1:5173 (ver o README do backend)
-npm run test:e2e:backend
 ```
 
-### Validar o projeto
-
-```bash
-npm run lint
-npm run build
-```
+O `test:e2e:backend` precisa do backend no ar em `http://localhost:3000`, com o seed do catálogo e `CORS_ORIGIN=http://127.0.0.1:5173` (o endereço que o Playwright usa).
 
 ## Estratégia de Testes
 
-A infraestrutura de testes utiliza Vitest, React Testing Library e MSW.
+Os testes de unidade e de componentes usam Vitest, React Testing Library e MSW; os E2E usam Playwright.
 
 ### Organização dos testes
 
@@ -223,9 +223,16 @@ O contrato OpenAPI do backend está em `openapi.yaml` no repositório `code-to-b
 
 ### Cobertura
 
-O Vitest utiliza o provider V8 para gerar relatórios em texto e HTML.
+O Vitest usa o provider V8 e mede todo o código de `src/`, inclusive arquivos que nenhum teste importa. Ficam de fora só os utilitários de teste (`src/test/`), os tipos (`*.d.ts`) e o ponto de entrada (`main.tsx`). O `npm run test:cov` gera o relatório em `coverage/`: a tabela no terminal, o resumo em `coverage-summary.txt` e o HTML em `index.html`.
 
-A meta é de pelo menos 70% de cobertura nos módulos `features/editor` e `features/blocks`. O parser (`src/features/editor/parser/`) já tem limite de 90% em `vite.config.ts`, verificado no CI pelo `npm run test:cov`.
+A cobertura mínima fica em `vite.config.ts` e é verificada no CI: abaixo dela, o `npm run test:cov` falha, e o PR também.
+
+| Escopo | Mínimo (instruções, branches, funções e linhas) |
+|---|---|
+| Todo o código de `src/` | 90% |
+| Parser (`src/features/editor/parser/`) | 90%, exigido desde a task do parser; continua mesmo se o mínimo global mudar |
+
+A cada execução, o CI publica o resumo da cobertura na página da execução do PR e anexa o relatório HTML como artefato (`coverage-report`).
 
 ### Integração contínua
 
@@ -234,11 +241,10 @@ O GitHub Actions executa:
 1. Instalação das dependências.
 2. Lint.
 3. Testes automatizados.
-4. Build da aplicação.
-5. Testes E2E (`npm run test:e2e`) em Chromium e Firefox, incluindo o de desempenho.
-6. Smoke E2E contra o backend real, em um job separado (`e2e-backend`): faz o checkout do backend (`develop`), sobe o Postgres pelo `docker-compose.yml` dele, aplica as migrations e o seed, inicia a API e roda `npm run test:e2e:backend`. Se falhar, o log do backend vai junto com o relatório do Playwright.
-
-A execução com cobertura também deve ser validada no CI conforme a configuração da tarefa de infraestrutura.
+4. Cobertura com o mínimo exigido (`npm run test:cov`), com o resumo na página da execução e o relatório HTML como artefato.
+5. Build da aplicação.
+6. Testes E2E (`npm run test:e2e`) em Chromium e Firefox, incluindo o de desempenho.
+7. Smoke E2E contra o backend real, em um job separado (`e2e-backend`): faz o checkout do backend (`develop`), sobe o Postgres pelo `docker-compose.yml` dele, aplica as migrations e o seed, inicia a API e roda `npm run test:e2e:backend`. Se falhar, o log do backend vai junto com o relatório do Playwright.
 
 ## Cronograma
 

@@ -22,8 +22,18 @@ export default defineConfig({
     ],
     coverage: {
       provider: 'v8',
-      reporter: ['text', 'html'],
+      // Todo o código do app conta, inclusive arquivos que nenhum teste importa.
+      // Fora: os utilitários de teste, os tipos e o ponto de entrada (`main.tsx`).
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/test/**', '**/*.d.ts', 'src/main.tsx'],
+      // O resumo em `coverage-summary.txt` vai para o resumo da execução no CI.
+      reporter: ['text', ['text-summary', { file: 'coverage-summary.txt' }], 'html'],
+      // Cobertura mínima: o `npm run test:cov` falha abaixo disso, e o CI junto.
       thresholds: {
+        statements: 90,
+        branches: 90,
+        functions: 90,
+        lines: 90,
         'src/features/editor/parser/**': {
           statements: 90,
           branches: 90,
