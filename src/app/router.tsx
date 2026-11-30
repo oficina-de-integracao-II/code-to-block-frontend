@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppLayout } from '../components/layout/AppLayout';
+import { ToastProvider } from '../components/ui/ToastProvider';
 import { AdminFunctionsPage } from '../features/admin/AdminFunctionsPage';
 import { AdminRoute } from '../features/auth/AdminRoute';
 import { AuthProvider } from '../features/auth/AuthProvider';
@@ -40,13 +41,17 @@ export function AppRouter() {
             path="/app"
             element={
               <ProtectedRoute>
-                <FunctionsProvider>
-                  <EditorProvider>
-                    <ProjectProvider>
-                      <AppLayout />
-                    </ProjectProvider>
-                  </EditorProvider>
-                </FunctionsProvider>
+                {/* Os avisos ficam dentro da área logada: saem junto com a sessão,
+                    em vez de aparecer na tela de login. */}
+                <ToastProvider>
+                  <FunctionsProvider>
+                    <EditorProvider>
+                      <ProjectProvider>
+                        <AppLayout />
+                      </ProjectProvider>
+                    </EditorProvider>
+                  </FunctionsProvider>
+                </ToastProvider>
               </ProtectedRoute>
             }
           >
@@ -57,9 +62,11 @@ export function AppRouter() {
             element={
               <ProtectedRoute>
                 <AdminRoute>
-                  <FunctionsProvider>
-                    <AdminFunctionsPage />
-                  </FunctionsProvider>
+                  <ToastProvider>
+                    <FunctionsProvider>
+                      <AdminFunctionsPage />
+                    </FunctionsProvider>
+                  </ToastProvider>
                 </AdminRoute>
               </ProtectedRoute>
             }

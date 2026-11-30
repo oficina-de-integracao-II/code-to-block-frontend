@@ -46,7 +46,9 @@ export function FunctionList({
 
       {/* Ao recarregar depois de uma mudança, a lista atual fica na tela. */}
       {loading && !functions.length && (
-        <p className="px-8 py-4 text-ink-muted">Carregando funções...</p>
+        <p role="status" className="px-8 py-4 text-ink-muted">
+          Carregando funções...
+        </p>
       )}
 
       {error && (
@@ -56,6 +58,12 @@ export function FunctionList({
             Tentar de novo
           </button>
         </div>
+      )}
+
+      {!loading && !error && !functions.length && (
+        <p className="px-8 py-4 text-ink-muted">
+          O catálogo ainda está vazio. Use "+ Nova função" para criar a primeira.
+        </p>
       )}
 
       <ul className="py-2">

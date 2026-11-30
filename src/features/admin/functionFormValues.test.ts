@@ -3,6 +3,7 @@ import { AxiosError, AxiosHeaders } from 'axios';
 import { describe, expect, it } from 'vitest';
 import {
   apiFieldErrors,
+  isApiRejection,
   EMPTY_FUNCTION_FORM,
   parseBlockDefinition,
   toFormValues,
@@ -78,6 +79,19 @@ describe('toFormValues', () => {
   });
 });
 
+describe('isApiRejection', () => {
+  it('é recusa quando o backend responde 4xx', () => {
+    expect(isApiRejection(apiError(400, 'nome inválido'))).toBe(true);
+    expect(isApiRejection(apiError(403, 'Forbidden resource'))).toBe(true);
+  });
+
+  it('não é recusa quando o servidor falha (5xx) ou a conexão cai', () => {
+    expect(isApiRejection(apiError(500, 'Internal server error'))).toBe(false);
+    expect(isApiRejection(new AxiosError('Network Error'))).toBe(false);
+    expect(isApiRejection(new Error('qualquer'))).toBe(false);
+  });
+});
+
 describe('apiFieldErrors', () => {
   it('leva cada erro de validação do backend ao seu campo', () => {
     const error = apiError(400, [
@@ -145,8 +159,9 @@ describe('apiFieldErrors', () => {
       fields: {},
       general: 'Perdi a conexão. Vamos tentar de novo?',
     });
+    // Um erro do próprio app não é culpa da conexão.
     expect(apiFieldErrors(new Error('qualquer')).general).toBe(
-      'Perdi a conexão. Vamos tentar de novo?',
+      'Não deu para salvar a função. Confira os campos e tente de novo.',
     );
   });
 });

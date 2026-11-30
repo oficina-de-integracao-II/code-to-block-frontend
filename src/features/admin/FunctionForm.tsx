@@ -1,11 +1,13 @@
 import { lazy, Suspense, useMemo, useState, type FormEvent } from 'react';
 import { Button } from '../../components/ui/Button';
 import { TextField } from '../../components/ui/TextField';
+import { useToast } from '../../components/ui/ToastContext';
 import { BlocksErrorBoundary } from '../blocks/BlocksErrorBoundary';
 import { FUNCTION_NAME_MAX_LENGTH, type FunctionInput } from '../functions/functionsApi';
 import { CodeField } from './CodeField';
 import {
   apiFieldErrors,
+  isApiRejection,
   parseBlockDefinition,
   toFunctionInput,
   type FieldErrors,
@@ -31,6 +33,7 @@ export function FunctionForm({ title, initialValues, onSave, onCancel }: Functio
   const [errors, setErrors] = useState<FieldErrors>({});
   const [generalError, setGeneralError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const { showToast } = useToast();
   const definition = useMemo(
     () => parseBlockDefinition(values.blocoDefinicao),
     [values.blocoDefinicao],
@@ -56,9 +59,12 @@ export function FunctionForm({ title, initialValues, onSave, onCancel }: Functio
     try {
       await onSave(input);
     } catch (error) {
+      // Erros de um campo ficam nele, e a recusa sem campo fica no formulário;
+      // os de rede e de servidor viram um toast.
       const { fields, general } = apiFieldErrors(error);
       setErrors(fields);
-      setGeneralError(general ?? null);
+      if (general && isApiRejection(error)) setGeneralError(general);
+      else if (general) showToast('erro', general);
     } finally {
       setIsSaving(false);
     }

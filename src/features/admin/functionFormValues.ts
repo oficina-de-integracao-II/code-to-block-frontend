@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { apiErrorMessage } from '../../services/apiErrors';
 import type {
   BlocklyBlockDefinition,
   FunctionDetails,
@@ -104,6 +105,8 @@ export function toFunctionInput(
   };
 }
 
+const SAVE_ERROR_MESSAGE = 'Não deu para salvar a função. Confira os campos e tente de novo.';
+
 /** Campo a que se refere uma mensagem do backend (ver o DTO de funções). */
 function fieldOf(message: string): FunctionField | undefined {
   // Validação: as mensagens começam pelo campo, como "nome deve…" e
@@ -118,12 +121,21 @@ function fieldOf(message: string): FunctionField | undefined {
 }
 
 /**
+ * O backend recusou o que foi enviado (4xx). A mensagem geral fica no formulário,
+ * junto dos campos, porque tentar de novo sem mudar nada não resolve. Erros de
+ * rede e do servidor (5xx) viram toast.
+ */
+export function isApiRejection(error: unknown) {
+  return axios.isAxiosError(error) && error.response !== undefined && error.response.status < 500;
+}
+
+/**
  * Separa os erros do backend por campo, para mostrá-los no formulário. O que
  * não é de um campo (ou a falta de conexão) vira uma mensagem geral.
  */
 export function apiFieldErrors(error: unknown): { fields: FieldErrors; general?: string } {
   if (!axios.isAxiosError(error) || !error.response) {
-    return { fields: {}, general: 'Perdi a conexão. Vamos tentar de novo?' };
+    return { fields: {}, general: apiErrorMessage(error, SAVE_ERROR_MESSAGE) };
   }
 
   // O backend confere o perfil atual, e a tela usa o do login: quem deixou de
@@ -147,10 +159,7 @@ export function apiFieldErrors(error: unknown): { fields: FieldErrors; general?:
     else if (!field) others.push(text);
   }
 
-  const general =
-    others.length || !Object.keys(fields).length
-      ? 'Não deu para salvar a função. Confira os campos e tente de novo.'
-      : undefined;
+  const general = others.length || !Object.keys(fields).length ? SAVE_ERROR_MESSAGE : undefined;
 
   return { fields, general };
 }
