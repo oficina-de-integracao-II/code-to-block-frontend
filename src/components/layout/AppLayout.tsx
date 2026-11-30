@@ -3,6 +3,7 @@ import { Outlet } from 'react-router-dom';
 import { SyncedBlocksPanel } from '../../features/blocks/SyncedBlocksPanel';
 import { useEditor } from '../../features/editor/EditorContext';
 import { EditorErrorBoundary } from '../../features/editor/EditorErrorBoundary';
+import { ExportInoButton } from '../../features/export/ExportInoButton';
 import { FunctionsPanel } from '../../features/functions/FunctionsPanel';
 import { LogoutButton } from '../../features/auth/LogoutButton';
 import { useProject } from '../../features/projects/ProjectContext';
@@ -35,6 +36,7 @@ export function AppLayout() {
         <div className="flex flex-wrap items-center gap-4">
           <SaveProjectButton />
           <ProjectsButton />
+          <ExportInoButton />
           <LogoutButton hasUnsavedChanges={hasUnsavedChanges} />
         </div>
       </header>
