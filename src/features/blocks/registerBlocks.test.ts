@@ -32,6 +32,13 @@ describe('registerBlocks', () => {
     expect(name.getText()).toBe('Andar();');
   });
 
+  it('aceita um bloco ainda sem texto, como um rascunho da administração', () => {
+    const types = registerBlocks([{ type: 'rascunho', message0: '' }]);
+
+    expect([...types]).toEqual(['rascunho']);
+    expect(newBlock('rascunho').inputList).toEqual([]);
+  });
+
   it('devolve só os tipos cuja definição funciona e avisa sobre os demais', () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     onTestFinished(() => consoleError.mockRestore());

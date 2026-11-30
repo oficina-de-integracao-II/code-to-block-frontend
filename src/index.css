@@ -121,6 +121,17 @@ body .zelos-renderer.code-to-blocks-theme .blocklyMainBackground {
   stroke: none;
 }
 
+/* Pré-visualização da administração (frame "S07 Admin funcoes"): o bloco fica
+   sobre o fundo da caixa, sem o fundo branco do workspace do painel. O Blockly
+   aplica a cor do tema inline no SVG: só `!important` a troca. */
+body .block-preview .blocklySvg {
+  background-color: transparent !important;
+}
+
+body .block-preview .blocklyMainBackground {
+  fill: transparent;
+}
+
 /* O preflight do Tailwind (`svg { display: block }`) vence o atributo
    `display="none"` com que o Blockly esconde a barra de rolagem. */
 .injectionDiv svg[display='none'] {

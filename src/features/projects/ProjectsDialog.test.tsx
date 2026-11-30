@@ -4,6 +4,7 @@ import * as Blockly from 'blockly/core';
 import { delay, http, HttpResponse } from 'msw';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { TOAST_DURATION_MS } from '../../components/ui/Toast';
+import { ToastProvider } from '../../components/ui/ToastProvider';
 import { server } from '../../test/server';
 import { SyncedBlocksPanel } from '../blocks/SyncedBlocksPanel';
 import { CodeEditor } from '../editor/CodeEditor';
@@ -73,17 +74,19 @@ function mockProjects(initial: Project[]) {
 /** Barra, editor e painel de blocos, como na área de trabalho. */
 function renderWorkspace() {
   render(
-    <FunctionsContext.Provider value={catalog}>
-      <EditorProvider>
-        <ProjectProvider>
-          <ProjectName />
-          <ProjectsButton />
-          <UnsavedChangesNotice />
-          <CodeEditor />
-          <SyncedBlocksPanel />
-        </ProjectProvider>
-      </EditorProvider>
-    </FunctionsContext.Provider>,
+    <ToastProvider>
+      <FunctionsContext.Provider value={catalog}>
+        <EditorProvider>
+          <ProjectProvider>
+            <ProjectName />
+            <ProjectsButton />
+            <UnsavedChangesNotice />
+            <CodeEditor />
+            <SyncedBlocksPanel />
+          </ProjectProvider>
+        </EditorProvider>
+      </FunctionsContext.Provider>
+    </ToastProvider>,
   );
 
   // Com relógio falso, o userEvent precisa avançar o mesmo relógio.
@@ -310,6 +313,20 @@ describe('ProjectsDialog', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it('avisa pela notificação quando a conexão cai ao apagar', async () => {
+    mockProjects([project(7, 'Meu robô')]);
+    server.use(http.delete(`${API}/projects/:id`, () => HttpResponse.error()));
+    const { user } = renderWorkspace();
+
+    const dialog = await openProjectsList(user);
+    await user.click(await within(dialog).findByRole('button', { name: 'Apagar "Meu robô"' }));
+    await user.click(screen.getByRole('button', { name: 'Apagar' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Perdi a conexão. Vamos tentar de novo?',
+    );
+  });
+
   it('não volta à lista enquanto apaga, porque o projeto seria apagado mesmo assim', async () => {
     mockProjects([project(7, 'Meu robô')]);
     server.use(http.delete(`${API}/projects/:id`, () => delay('infinite')));
@@ -320,6 +337,7 @@ describe('ProjectsDialog', () => {
     await user.click(screen.getByRole('button', { name: 'Apagar' }));
 
     const confirm = screen.getByRole('alertdialog', { name: 'Apagar "Meu robô"?' });
+    expect(within(confirm).getByRole('button', { name: 'Apagando…' })).toBeDisabled();
     expect(within(confirm).getByRole('button', { name: 'Voltar' })).toBeDisabled();
     await user.keyboard('{Escape}');
     expect(confirm).toBeInTheDocument();
