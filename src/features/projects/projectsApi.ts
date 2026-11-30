@@ -1,3 +1,4 @@
+import axios from 'axios';
 import { api } from '../../services/api';
 import type { WorkspaceState } from '../blocks/types';
 
@@ -43,4 +44,9 @@ export function listProjects(page: number, limit: number) {
 
 export function deleteProject(id: number) {
   return api.delete(`/projects/${id}`);
+}
+
+/** O projeto não existe mais: foi apagado em outra aba ou pela API. */
+export function isProjectNotFound(error: unknown) {
+  return axios.isAxiosError(error) && error.response?.status === 404;
 }

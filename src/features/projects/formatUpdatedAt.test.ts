@@ -23,4 +23,8 @@ describe('formatUpdatedAt', () => {
   it('diz "agora" para menos de um minuto', () => {
     expect(formatUpdatedAt(ago(20), NOW)).toBe('atualizado agora');
   });
+
+  it('diz "agora" quando o relógio do computador está atrasado', () => {
+    expect(formatUpdatedAt(ago(-2 * 60), NOW)).toBe('atualizado agora');
+  });
 });
