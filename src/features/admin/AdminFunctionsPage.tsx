@@ -8,6 +8,7 @@ import {
   createFunction,
   deleteFunction,
   getFunction,
+  isFunctionNotFound,
   updateFunction,
   type FunctionInput,
   type FunctionSummary,
@@ -37,6 +38,9 @@ export function AdminFunctionsPage() {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [toDelete, setToDelete] = useState<FunctionSummary | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  // Trocar de função enquanto salva levaria a resposta (ou o erro) para o
+  // formulário errado: a lista fica travada até o fim.
+  const [isSaving, setIsSaving] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const feedbackId = useRef(0);
   const dismissFeedback = useCallback(() => setFeedback(null), []);
@@ -76,20 +80,30 @@ export function AdminFunctionsPage() {
   }
 
   async function save(input: FunctionInput) {
-    // Os erros sobem para o formulário, que os mostra nos campos.
-    const { data } =
-      editingId === null ? await createFunction(input) : await updateFunction(editingId, input);
+    setIsSaving(true);
 
-    reload();
-    edit(data.id);
-    showFeedback('sucesso', 'Pronto! Função salva.');
+    try {
+      // Os erros sobem para o formulário, que os mostra nos campos.
+      const { data } =
+        editingId === null ? await createFunction(input) : await updateFunction(editingId, input);
+
+      reload();
+      edit(data.id);
+      showFeedback('sucesso', 'Pronto! Função salva.');
+    } finally {
+      setIsSaving(false);
+    }
   }
 
   async function confirmDelete(fn: FunctionSummary) {
     setIsDeleting(true);
 
     try {
-      await deleteFunction(fn.id);
+      // 404: já tinha sido apagada (em outra aba, por exemplo). Segue como
+      // apagada, para ela sair da lista.
+      await deleteFunction(fn.id).catch((error: unknown) => {
+        if (!isFunctionNotFound(error)) throw error;
+      });
       reload();
       if (fn.id === editingId) edit(null);
       showFeedback('sucesso', 'Função apagada.');
@@ -122,6 +136,7 @@ export function AdminFunctionsPage() {
       <div className="mt-6 grid grid-cols-1 items-start gap-4 lg:grid-cols-[560px_minmax(0,1fr)]">
         <FunctionList
           selectedId={editingId}
+          disabled={isSaving}
           onNew={() => edit(null)}
           onEdit={(fn) => edit(fn.id)}
           onDelete={setToDelete}

@@ -134,7 +134,7 @@ export function FunctionForm({ title, initialValues, onSave, onCancel }: Functio
         {/* Os botões têm a largura do texto, como no protótipo. */}
         <div className="flex justify-end gap-3">
           <div>
-            <Button type="button" styleVariant="secundario" onClick={onCancel}>
+            <Button type="button" styleVariant="secundario" disabled={isSaving} onClick={onCancel}>
               Cancelar
             </Button>
           </div>

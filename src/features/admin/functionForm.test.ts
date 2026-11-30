@@ -105,9 +105,17 @@ describe('apiFieldErrors', () => {
   });
 
   it('usa uma mensagem geral para o que não é de um campo', () => {
-    expect(apiFieldErrors(apiError(403, 'Forbidden resource'))).toEqual({
+    expect(apiFieldErrors(apiError(500, 'Internal server error'))).toEqual({
       fields: {},
       general: 'Não deu para salvar a função. Confira os campos e tente de novo.',
+    });
+  });
+
+  it('explica a falta de permissão em vez de pedir para conferir os campos', () => {
+    expect(apiFieldErrors(apiError(403, 'Forbidden resource'))).toEqual({
+      fields: {},
+      general:
+        'Você não tem mais permissão para mudar o catálogo. Entre de novo para continuar.',
     });
   });
 
