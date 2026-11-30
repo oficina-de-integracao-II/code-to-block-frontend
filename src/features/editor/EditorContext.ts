@@ -16,6 +16,8 @@ export type EditorContextValue = {
   setCode: (code: string) => void;
   registerEditor: (instance: CodeEditorInstance | null) => void;
   insertFunctionCall: (functionName: string) => void;
+  /** Troca todo o código do editor, como ao abrir um projeto. */
+  replaceCode: (code: string) => void;
   /** Linha do cursor, ou `null` quando o editor não tem o foco. */
   cursorLine: number | null;
   setCursorLine: (line: number | null) => void;

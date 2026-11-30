@@ -6,6 +6,11 @@ import { EditorErrorBoundary } from '../../features/editor/EditorErrorBoundary';
 import { ExportInoButton } from '../../features/export/ExportInoButton';
 import { FunctionsPanel } from '../../features/functions/FunctionsPanel';
 import { LogoutButton } from '../../features/auth/LogoutButton';
+import { useProject } from '../../features/projects/ProjectContext';
+import { ProjectName } from '../../features/projects/ProjectName';
+import { ProjectsButton } from '../../features/projects/ProjectsButton';
+import { SaveProjectButton } from '../../features/projects/SaveProjectButton';
+import { UnsavedChangesNotice } from '../../features/projects/UnsavedChangesNotice';
 
 // O Monaco é pesado: carregado só quando a área de trabalho abre.
 const CodeEditor = lazy(() =>
@@ -14,16 +19,28 @@ const CodeEditor = lazy(() =>
 
 export function AppLayout() {
   const { insertFunctionCall } = useEditor();
+  const { hasUnsavedChanges } = useProject();
 
   return (
     <main className="min-h-screen bg-gray-50 p-6 text-gray-900">
-      <header className="flex items-center justify-between border-b border-gray-200 pb-4">
-        <h1 className="text-2xl font-bold">Code to Blocks</h1>
-        <div className="flex gap-3">
+      {/* Uma linha só quando cabe (o nome do projeto termina em reticências);
+          em telas estreitas os botões descem para a linha de baixo. */}
+      <header
+        className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-200
+                   pb-4"
+      >
+        <div className="flex min-w-0 flex-[1_1_12rem] items-center gap-4">
+          <h1 className="shrink-0 text-2xl font-bold">Code to Blocks</h1>
+          <ProjectName />
+        </div>
+        <div className="flex flex-wrap items-center gap-4">
+          <SaveProjectButton />
+          <ProjectsButton />
           <ExportInoButton />
-          <LogoutButton />
+          <LogoutButton hasUnsavedChanges={hasUnsavedChanges} />
         </div>
       </header>
+      <UnsavedChangesNotice />
 
       {/* Colunas do protótipo (340 | editor | 480) só a partir de 1280px; abaixo
           disso os blocos descem para o editor não ficar estreito demais. */}

@@ -6,7 +6,7 @@ import { CopyCodeButton } from './CopyCodeButton';
 import { dedent } from './formatCode';
 import { getFunction, type FunctionSummary } from './functionsApi';
 import { normalizeParameters } from './normalizeParameters';
-import { useModalDialog } from './useModalDialog';
+import { useModalDialog } from '../../hooks/useModalDialog';
 
 type ParametersResult = {
   id: number;

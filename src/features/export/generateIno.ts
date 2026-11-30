@@ -1,6 +1,9 @@
 import type { FunctionCallNode } from '../editor/parser';
 import type { FunctionSummary } from '../functions/functionsApi';
 
+/** Pinos dos motores, fixos no robô: os mesmos usados pelas funções do catálogo. */
+const MOTOR_PINS = [5, 6];
+
 /** O catálogo guarda o código indentado: tira a indentação comum e as linhas vazias das pontas. */
 function dedent(code: string) {
   const lines = code.replace(/^\s*\n|\n\s*$/g, '').split('\n');
@@ -11,8 +14,8 @@ function dedent(code: string) {
 
 /**
  * Monta o `.ino` (RF20): as definições das funções usadas, uma vez cada e na
- * ordem do primeiro uso, um `setup()` vazio e as chamadas no `loop()`, na
- * ordem do código.
+ * ordem do primeiro uso, o `setup()` que configura os pinos dos motores como
+ * saída e as chamadas no `loop()`, na ordem do código.
  */
 export function generateIno(
   calls: readonly FunctionCallNode[],
@@ -28,6 +31,7 @@ export function generateIno(
     '',
     ...used,
     'void setup() {',
+    ...MOTOR_PINS.map((pin) => `  pinMode(${pin}, OUTPUT);`),
     '}',
     '',
     'void loop() {',

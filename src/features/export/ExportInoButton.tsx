@@ -1,7 +1,9 @@
 import { useMemo } from 'react';
+import { ToolbarButton } from '../../components/ui/ToolbarButton';
 import { useEditor } from '../editor/EditorContext';
 import { validateCode } from '../editor/parser';
 import { useFunctions } from '../functions/FunctionsContext';
+import { useProject } from '../projects/ProjectContext';
 import { generateIno, inoFileName } from './generateIno';
 
 function download(fileName: string, content: string) {
@@ -13,11 +15,8 @@ function download(fileName: string, content: string) {
   setTimeout(() => URL.revokeObjectURL(url));
 }
 
-type ExportInoButtonProps = {
-  projectName?: string;
-};
-
-export function ExportInoButton({ projectName = 'projeto' }: ExportInoButtonProps) {
+export function ExportInoButton() {
+  const { project } = useProject();
   const { code } = useEditor();
   const { functions, functionsByName } = useFunctions();
   const knownNames = useMemo(() => functions.map((fn) => fn.nome), [functions]);
@@ -31,16 +30,14 @@ export function ExportInoButton({ projectName = 'projeto' }: ExportInoButtonProp
       : undefined;
 
   return (
-    <button
-      type="button"
-      onClick={() => download(inoFileName(projectName), generateIno(calls, functionsByName))}
+    <ToolbarButton
+      onClick={() =>
+        download(inoFileName(project?.nome ?? ''), generateIno(calls, functionsByName))
+      }
       disabled={!!blockedReason}
       title={blockedReason}
-      className="rounded-16 border-[3px] border-ink bg-surface px-6 py-2
-        font-heading text-sm font-bold text-ink
-        disabled:cursor-not-allowed disabled:opacity-60"
     >
       Exportar .ino
-    </button>
+    </ToolbarButton>
   );
 }

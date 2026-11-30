@@ -47,5 +47,6 @@ test('exporta o código como arquivo .ino', async ({ page }) => {
   expect(download.suggestedFilename()).toBe('projeto.ino');
   expect(content.match(/void Andar\(\)/g)).toHaveLength(1);
   expect(content).toContain('void Andar() {\n  analogWrite(5, 128);\n}');
+  expect(content).toContain('void setup() {\n  pinMode(5, OUTPUT);\n  pinMode(6, OUTPUT);\n}');
   expect(content).toContain('void loop() {\n  Andar();\n  Pare();\n  Andar();\n}');
 });

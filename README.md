@@ -26,7 +26,8 @@ A arquitetura planejada para a aplicação é composta por:
 - **Parser/interpretador:** identifica as funções conhecidas no código, no próprio frontend.
 - **Renderizador de blocos:** representa visualmente as chamadas reconhecidas em um painel Blockly somente leitura (sem toolbox e sem mover, editar ou excluir blocos), com um bloco por chamada, na ordem do código, empilhados verticalmente e com rolagem. O painel acompanha o editor com um debounce de 300 ms (RNF01: até 1 segundo); comandos com erro ficam de fora e são sublinhados no editor, sem remover os blocos válidos. Bloco e linha ficam ligados (RF14): clicar num bloco destaca a linha de origem no editor, e a linha do cursor destaca os blocos dela; o destaque sai ao clicar fora ou ao deixar o editor. Como o Blockly ignora o ponteiro nos blocos em somente leitura, o clique é lido direto do SVG. Os tipos de bloco vêm da `blocoDefinicao` de cada função do catálogo.
 - **Painel de funções:** apresenta o catálogo de funções disponibilizado pelo backend.
-- **Exportação `.ino` (RF20):** o botão "Exportar .ino" baixa o código como sketch do Arduino (`src/features/export/generateIno.ts`). Fica desabilitado com o código vazio ou com erro, para o arquivo não divergir do que foi escrito. O nome do arquivo é o do projeto sem acentos e espaços (`projeto.ino` enquanto não há projeto salvo). Modelo do arquivo: as definições das funções usadas, uma vez cada e na ordem do primeiro uso, um `setup()` vazio e as chamadas no `loop()`, na ordem do código:
+- **Projetos (`features/projects`):** o botão "Guardar" da barra superior salva o código e o estado dos blocos (RF17). Na primeira vez, um diálogo pede o nome e cria o projeto (`POST /projects`); depois, "Guardar" atualiza o mesmo projeto (`PUT /projects/{id}`). Um ponto ao lado do nome e uma faixa avisam sobre alterações não salvas, e um toast confirma o salvamento ou mostra o erro. Antes de enviar, o salvamento espera o catálogo de funções (sem ele o projeto iria sem os blocos) e confere os limites do backend: 10.000 caracteres de código e 50.000 de blocos (JSON). Se o projeto aberto tiver sido apagado, o aviso explica, e o próximo "Guardar" cria um projeto novo com o código atual. O botão "Projetos" lista os projetos do usuário em páginas (`GET /projects`), com uma miniatura dos blocos; abrir um projeto preenche o editor e os blocos se refazem a partir do código (RF18), e apagar pede confirmação (`DELETE /projects/{id}`). Abrir outro projeto ou sair (logout) com alterações não salvas pede para descartá-las, e fechar ou recarregar a aba nesse estado mostra o aviso do navegador. Enquanto guarda ou apaga, o diálogo não fecha, e a resposta de um salvamento que chega depois de abrir outro projeto é ignorada.
+- **Exportação `.ino` (RF20):** o botão "Exportar .ino" baixa o código como sketch do Arduino (`src/features/export/generateIno.ts`). Fica desabilitado com o código vazio ou com erro, para o arquivo não divergir do que foi escrito. O nome do arquivo é o do projeto sem acentos e espaços (`projeto.ino` enquanto não há projeto salvo). Modelo do arquivo: as definições das funções usadas, uma vez cada e na ordem do primeiro uso, um `setup()` que configura como saída os pinos dos motores (5 e 6, fixos no robô; constante `MOTOR_PINS`) e as chamadas no `loop()`, na ordem do código:
 
   ```cpp
   // Gerado pelo Code to Blocks
@@ -41,6 +42,8 @@ A arquitetura planejada para a aplicação é composta por:
   }
 
   void setup() {
+    pinMode(5, OUTPUT);
+    pinMode(6, OUTPUT);
   }
 
   void loop() {
@@ -60,7 +63,8 @@ Fluxo principal planejado:
 3. O usuário escreve chamadas de funções no editor.
 4. O parser identifica as chamadas conhecidas.
 5. O painel de blocos é atualizado conforme o código.
-6. O usuário poderá salvar o projeto pela API.
+6. O usuário salva o projeto pela API.
+7. O usuário abre um projeto guardado para continuar de onde parou.
 
 A implementação dessas funcionalidades ocorrerá nas próximas etapas do projeto.
 
@@ -183,7 +187,8 @@ A infraestrutura de testes utiliza Vitest, React Testing Library e MSW.
 - **Unitários:** funções isoladas, como o parser e o mapeamento de funções para blocos.
 - **Componentes:** comportamento e renderização de componentes React.
 - **Integração com API:** chamadas HTTP utilizando MSW para simular as respostas do backend.
-- **E2E:** fluxos completos da aplicação, a serem configurados em uma etapa futura.
+- **E2E:** fluxos completos no navegador com Playwright (`e2e/`), com a API simulada por `page.route` para rodar sem o backend.
+- **Desempenho:** `e2e/render-performance.spec.ts` comprova o RNF01 no Chromium: 100 chamadas viram blocos em menos de 1 segundo depois da digitação. O tempo medido aparece no log da execução e no relatório do Playwright. O teste roda sem repetições: passar do limite uma vez já falha o teste e o CI.
 
 Os testes devem ficar próximos dos módulos correspondentes ou em arquivos `.test.ts` e `.test.tsx`, seguindo o padrão adotado pelo projeto.
 
@@ -213,6 +218,7 @@ O GitHub Actions executa:
 2. Lint.
 3. Testes automatizados.
 4. Build da aplicação.
+5. Testes E2E (`npm run test:e2e`), incluindo o de desempenho.
 
 A execução com cobertura também deve ser validada no CI conforme a configuração da tarefa de infraestrutura.
 

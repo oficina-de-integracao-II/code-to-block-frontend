@@ -7,6 +7,7 @@ import { PublicOnlyRoute } from '../features/auth/PublicOnlyRoute';
 import { RegisterPage } from '../features/auth/RegisterPage';
 import { EditorProvider } from '../features/editor/EditorProvider';
 import { FunctionsProvider } from '../features/functions/FunctionsProvider';
+import { ProjectProvider } from '../features/projects/ProjectProvider';
 
 function WorkspacePage() {
   return <p>Bem-vindo ao editor!</p>;
@@ -39,7 +40,9 @@ export function AppRouter() {
               <ProtectedRoute>
                 <FunctionsProvider>
                   <EditorProvider>
-                    <AppLayout />
+                    <ProjectProvider>
+                      <AppLayout />
+                    </ProjectProvider>
                   </EditorProvider>
                 </FunctionsProvider>
               </ProtectedRoute>
