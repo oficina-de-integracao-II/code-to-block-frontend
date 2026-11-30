@@ -26,6 +26,10 @@ const code = Array.from(
   (_, index) => `${functions[index % functions.length].nome}();`,
 ).join('\n');
 
+// Sem repetições: no CI, um teste que falha e passa na repetição fica só como
+// instável, e o job termina verde mesmo tendo passado do limite.
+test.describe.configure({ retries: 0 });
+
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('code-to-blocks-token', 'token-e2e');
@@ -69,11 +73,11 @@ test(`${CALL_COUNT} chamadas viram blocos em menos de 1 segundo (RNF01)`, async 
   );
   const elapsed = Math.round(performance.now() - start);
 
-  // Aparece no relatório do Playwright, para acompanhar a folga ao longo do tempo.
-  test.info().annotations.push({
-    type: 'Tempo até os blocos',
-    description: `${elapsed} ms para ${CALL_COUNT} chamadas`,
-  });
+  // No log da execução (também no CI verde) e no relatório do Playwright, para
+  // acompanhar a folga ao longo do tempo.
+  const measured = `${elapsed} ms para ${CALL_COUNT} chamadas`;
+  console.log(`Tempo até os blocos: ${measured}`);
+  test.info().annotations.push({ type: 'Tempo até os blocos', description: measured });
   expect(elapsed, `blocos renderizados em ${elapsed} ms`).toBeLessThan(RNF01_LIMIT_MS);
   await expect(blocks.last()).toContainText('Andar();');
 });
