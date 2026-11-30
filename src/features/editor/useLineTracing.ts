@@ -5,7 +5,7 @@ import { useEditor, type MountedEditor } from './EditorContext';
 const LINE_DECORATION = { isWholeLine: true, className: 'code-to-blocks-traced-line' };
 
 /**
- * Lado do editor da rastreabilidade bloco ↔ linha (RF15): informa a linha do
+ * Lado do editor da rastreabilidade bloco ↔ linha (RF14): informa a linha do
  * cursor enquanto o editor tem o foco e destaca as linhas do bloco clicado no
  * painel. Voltar ao editor encerra a seleção do bloco.
  */
