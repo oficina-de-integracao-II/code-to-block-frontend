@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { AuthProvider } from '../../features/auth/AuthProvider';
 import { EditorProvider } from '../../features/editor/EditorProvider';
 import { FunctionsProvider } from '../../features/functions/FunctionsProvider';
+import { ProjectProvider } from '../../features/projects/ProjectProvider';
 import { AppLayout } from './AppLayout';
 
 describe('AppLayout', () => {
@@ -13,7 +14,9 @@ describe('AppLayout', () => {
         <AuthProvider>
           <FunctionsProvider>
             <EditorProvider>
-              <AppLayout />
+              <ProjectProvider>
+                <AppLayout />
+              </ProjectProvider>
             </EditorProvider>
           </FunctionsProvider>
         </AuthProvider>

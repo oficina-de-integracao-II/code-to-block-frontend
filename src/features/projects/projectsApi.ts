@@ -1,0 +1,27 @@
+import { api } from '../../services/api';
+import type { WorkspaceState } from '../blocks/types';
+
+/** Corpo de `POST /projects` e `PUT /projects/{id}` (openapi.yaml do backend). */
+export type ProjectInput = {
+  nome: string;
+  codigoFonte: string;
+  /** Estado dos blocos no formato de `Blockly.serialization`. */
+  estadoBlocos: WorkspaceState;
+};
+
+export type Project = ProjectInput & {
+  id: number;
+  criadoEm: string;
+  atualizadoEm: string;
+};
+
+/** Limite de `nome` no contrato do backend. */
+export const PROJECT_NAME_MAX_LENGTH = 100;
+
+export function createProject(input: ProjectInput) {
+  return api.post<Project>('/projects', input);
+}
+
+export function updateProject(id: number, input: ProjectInput) {
+  return api.put<Project>(`/projects/${id}`, input);
+}

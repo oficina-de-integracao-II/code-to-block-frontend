@@ -107,6 +107,32 @@ export const handlers = [
     return HttpResponse.json({ message: 'Função não encontrada' }, { status: 404 });
   }),
 
+  // Projetos: o corpo volta com o id e as datas, como no contrato (openapi.yaml).
+  http.post('http://localhost:3000/projects', async ({ request }) => {
+    const body = (await request.json()) as Record<string, unknown>;
+
+    return HttpResponse.json(
+      {
+        id: 1,
+        ...body,
+        criadoEm: '2026-11-30T12:00:00.000Z',
+        atualizadoEm: '2026-11-30T12:00:00.000Z',
+      },
+      { status: 201 },
+    );
+  }),
+
+  http.put('http://localhost:3000/projects/:id', async ({ params, request }) => {
+    const body = (await request.json()) as Record<string, unknown>;
+
+    return HttpResponse.json({
+      id: Number(params.id),
+      ...body,
+      criadoEm: '2026-11-30T12:00:00.000Z',
+      atualizadoEm: '2026-11-30T12:05:00.000Z',
+    });
+  }),
+
   http.get('http://localhost:3000/api/blocks', () => {
     return HttpResponse.json({
       blocks: [
