@@ -28,6 +28,32 @@ A arquitetura planejada para a aplicação é composta por:
 - **Painel de funções:** apresenta o catálogo de funções disponibilizado pelo backend.
 - **Projetos (`features/projects`):** o botão "Guardar" da barra superior salva o código e o estado dos blocos (RF17). Na primeira vez, um diálogo pede o nome e cria o projeto (`POST /projects`); depois, "Guardar" atualiza o mesmo projeto (`PUT /projects/{id}`). Um ponto ao lado do nome e uma faixa avisam sobre alterações não salvas, e um toast confirma o salvamento ou mostra o erro. Antes de enviar, o salvamento espera o catálogo de funções (sem ele o projeto iria sem os blocos) e confere os limites do backend: 10.000 caracteres de código e 50.000 de blocos (JSON). Se o projeto aberto tiver sido apagado, o aviso explica, e o próximo "Guardar" cria um projeto novo com o código atual. O botão "Projetos" lista os projetos do usuário em páginas (`GET /projects`), com uma miniatura dos blocos; abrir um projeto preenche o editor e os blocos se refazem a partir do código (RF18), e apagar pede confirmação (`DELETE /projects/{id}`). Abrir outro projeto ou sair (logout) com alterações não salvas pede para descartá-las, e fechar ou recarregar a aba nesse estado mostra o aviso do navegador. Enquanto guarda ou apaga, o diálogo não fecha, e a resposta de um salvamento que chega depois de abrir outro projeto é ignorada.
 - **Administração de funções (`features/admin`, rota `/admin`):** só para o perfil ADMIN (RF19), pelo botão "Administração" da área de trabalho. Lista o catálogo e permite criar, editar e apagar funções (`POST /functions`, `PUT` e `DELETE /functions/{id}`), com pré-visualização do bloco desenhada como no painel. Os erros de validação do backend aparecem nos campos correspondentes, e a falta de permissão (403) tem uma mensagem própria. Depois de cada mudança o catálogo é recarregado. Enquanto uma função é salva, a lista fica travada, e enquanto é apagada, a confirmação não fecha; apagar uma função que já não existe (404) conta como apagada.
+- **Exportação `.ino` (RF20):** o botão "Exportar .ino" baixa o código como sketch do Arduino (`src/features/export/generateIno.ts`). Fica desabilitado com o código vazio ou com erro, para o arquivo não divergir do que foi escrito. O nome do arquivo é o do projeto sem acentos e espaços (`projeto.ino` enquanto não há projeto salvo). Modelo do arquivo: as definições das funções usadas, uma vez cada e na ordem do primeiro uso, um `setup()` que configura como saída os pinos dos motores (5 e 6, fixos no robô; constante `MOTOR_PINS`) e as chamadas no `loop()`, na ordem do código:
+
+  ```cpp
+  // Gerado pelo Code to Blocks
+
+  void ParaFrente() {
+    digitalWrite(5, HIGH);
+    digitalWrite(6, HIGH);
+  }
+
+  void Pare() {
+    digitalWrite(5, LOW);
+  }
+
+  void setup() {
+    pinMode(5, OUTPUT);
+    pinMode(6, OUTPUT);
+  }
+
+  void loop() {
+    ParaFrente();
+    Pare();
+    ParaFrente();
+  }
+  ```
+
 - **Autenticação:** cadastro e login com e-mail/senha, login com Google (Google Identity Services), logout, contexto de sessão (`AuthContext`) com persistência do token, e rotas protegidas (`ProtectedRoute`/`PublicOnlyRoute`).
 - **API backend:** fornece o catálogo e oferece operações para autenticação e gerenciamento de projetos.
 
