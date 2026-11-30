@@ -162,7 +162,7 @@ A infraestrutura de testes utiliza Vitest, React Testing Library e MSW.
 - **Componentes:** comportamento e renderização de componentes React.
 - **Integração com API:** chamadas HTTP utilizando MSW para simular as respostas do backend.
 - **E2E:** fluxos completos no navegador com Playwright (`e2e/`), com a API simulada por `page.route` para rodar sem o backend.
-- **Desempenho:** `e2e/render-performance.spec.ts` comprova o RNF01 no Chromium: 100 chamadas viram blocos em menos de 1 segundo depois da digitação. O tempo medido aparece no relatório do Playwright, e passar do limite falha o teste e o CI.
+- **Desempenho:** `e2e/render-performance.spec.ts` comprova o RNF01 no Chromium: 100 chamadas viram blocos em menos de 1 segundo depois da digitação. O tempo medido aparece no log da execução e no relatório do Playwright. O teste roda sem repetições: passar do limite uma vez já falha o teste e o CI.
 
 Os testes devem ficar próximos dos módulos correspondentes ou em arquivos `.test.ts` e `.test.tsx`, seguindo o padrão adotado pelo projeto.
 
