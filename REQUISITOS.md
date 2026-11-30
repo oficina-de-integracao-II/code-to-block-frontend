@@ -33,6 +33,8 @@ Este documento reúne os requisitos funcionais (RF) e não funcionais (RNF) do p
 
 ## Requisitos Não Funcionais (RNF)
 
+A lista traz os RNFs citados pelas issues do frontend. O RNF03 não é tratado por nenhuma delas.
+
 | ID | Descrição |
 |---|---|
 | RNF01 | Os blocos devem ser atualizados em até 1 segundo depois da digitação, mesmo com 100 chamadas no editor. |
