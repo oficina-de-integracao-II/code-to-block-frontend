@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { TOAST_DURATION_MS } from '../../components/ui/Toast';
+import { ToastProvider } from '../../components/ui/ToastProvider';
 import { server } from '../../test/server';
 import { CodeEditor } from '../editor/CodeEditor';
 import { EditorProvider } from '../editor/EditorProvider';
@@ -39,16 +40,18 @@ const UNSAVED = 'Você mudou coisas e ainda não guardou.';
 /** Barra superior e editor, como na área de trabalho. */
 function renderWorkspace() {
   render(
-    <FunctionsContext.Provider value={catalog}>
-      <EditorProvider>
-        <ProjectProvider>
-          <ProjectName />
-          <SaveProjectButton />
-          <UnsavedChangesNotice />
-          <CodeEditor />
-        </ProjectProvider>
-      </EditorProvider>
-    </FunctionsContext.Provider>,
+    <ToastProvider>
+      <FunctionsContext.Provider value={catalog}>
+        <EditorProvider>
+          <ProjectProvider>
+            <ProjectName />
+            <SaveProjectButton />
+            <UnsavedChangesNotice />
+            <CodeEditor />
+          </ProjectProvider>
+        </EditorProvider>
+      </FunctionsContext.Provider>
+    </ToastProvider>,
   );
 
   // Com relógio falso, o userEvent precisa avançar o mesmo relógio.

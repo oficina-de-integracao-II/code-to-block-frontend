@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
-import { Toast } from '../../components/ui/Toast';
+import { useToast } from '../../components/ui/ToastContext';
+import { apiErrorMessage } from '../../services/apiErrors';
 import { useFunctions } from '../functions/FunctionsContext';
 import { useProject } from './ProjectContext';
 import { ProjectsListDialog, type ProjectsListState } from './ProjectsListDialog';
@@ -28,8 +29,7 @@ export function ProjectsDialog({ onClose }: { onClose: () => void }) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [view, setView] = useState<View>({ kind: 'list' });
   const [isDeleting, setIsDeleting] = useState(false);
-  const [deleteFailed, setDeleteFailed] = useState(false);
-  const dismissDeleteError = useCallback(() => setDeleteFailed(false), []);
+  const { showToast } = useToast();
   const backToList = useCallback(() => setView({ kind: 'list' }), []);
 
   const requestKey = `${pageNumber}:${reloadCount}`;
@@ -81,8 +81,8 @@ export function ProjectsDialog({ onClose }: { onClose: () => void }) {
       const wasLastOnPage = current?.page?.items.length === 1 && pageNumber > 1;
       if (wasLastOnPage) setPageNumber(pageNumber - 1);
       else setReloadCount((count) => count + 1);
-    } catch {
-      setDeleteFailed(true);
+    } catch (error) {
+      showToast('erro', apiErrorMessage(error, 'Não deu para apagar o projeto. Tente de novo.'));
     } finally {
       setIsDeleting(false);
       setView({ kind: 'list' });
@@ -123,14 +123,6 @@ export function ProjectsDialog({ onClose }: { onClose: () => void }) {
           confirmLabel="Descartar"
           onCancel={backToList}
           onConfirm={() => open(view.project)}
-        />
-      )}
-
-      {deleteFailed && (
-        <Toast
-          type="erro"
-          message="Não deu para apagar o projeto. Tente de novo."
-          onDismiss={dismissDeleteError}
         />
       )}
     </>

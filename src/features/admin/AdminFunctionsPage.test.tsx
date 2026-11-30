@@ -5,6 +5,7 @@ import { delay, http, HttpResponse } from 'msw';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { TOAST_DURATION_MS } from '../../components/ui/Toast';
+import { ToastProvider } from '../../components/ui/ToastProvider';
 import { server } from '../../test/server';
 import { AuthContext } from '../auth/AuthContext';
 import { FunctionsProvider } from '../functions/FunctionsProvider';
@@ -65,9 +66,11 @@ function renderPage() {
   render(
     <MemoryRouter>
       <AuthContext.Provider value={{ user: admin, token: 't', login: () => {}, logout: () => {} }}>
-        <FunctionsProvider>
-          <AdminFunctionsPage />
-        </FunctionsProvider>
+        <ToastProvider>
+          <FunctionsProvider>
+            <AdminFunctionsPage />
+          </FunctionsProvider>
+        </ToastProvider>
       </AuthContext.Provider>
     </MemoryRouter>,
   );
@@ -371,6 +374,30 @@ describe('AdminFunctionsPage', () => {
     expect(await within(list()).findByRole('alert')).toBeInTheDocument();
     await user.click(within(list()).getByRole('button', { name: 'Tentar de novo' }));
     expect(await within(list()).findByText('Andar')).toBeInTheDocument();
+  });
+
+  it('avisa quando o catálogo ainda está vazio', async () => {
+    mockCatalog([]);
+    renderPage();
+
+    expect(
+      await within(list()).findByText(
+        'O catálogo ainda está vazio. Use "+ Nova função" para criar a primeira.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('avisa pela notificação quando a conexão cai ao salvar', async () => {
+    mockCatalog([andar]);
+    server.use(http.post(`${API}/functions`, () => HttpResponse.error()));
+    const user = renderPage();
+    await within(list()).findByText('Andar');
+
+    await user.click(screen.getByRole('button', { name: 'Salvar função' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Perdi a conexão. Vamos tentar de novo?',
+    );
   });
 
   it('o aviso de sucesso some depois do tempo do protótipo', async () => {

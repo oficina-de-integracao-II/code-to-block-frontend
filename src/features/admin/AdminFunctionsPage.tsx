@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
-import { Toast, type ToastType } from '../../components/ui/Toast';
+import { useToast } from '../../components/ui/ToastContext';
 import { ToolbarLink } from '../../components/ui/ToolbarButton';
+import { apiErrorMessage } from '../../services/apiErrors';
 import { LogoutButton } from '../auth/LogoutButton';
 import { useFunctions } from '../functions/FunctionsContext';
 import {
@@ -22,8 +23,6 @@ import { FunctionList } from './FunctionList';
  */
 type Loaded = { key: string; id: number; values: FunctionFormValues | null };
 
-type Feedback = { id: number; type: ToastType; message: string };
-
 const DELETE_MESSAGE =
   'Isso não pode ser desfeito. Os projetos que usam essa função deixam de mostrar o bloco.';
 
@@ -37,9 +36,7 @@ export function AdminFunctionsPage() {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [toDelete, setToDelete] = useState<FunctionSummary | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [feedback, setFeedback] = useState<Feedback | null>(null);
-  const feedbackId = useRef(0);
-  const dismissFeedback = useCallback(() => setFeedback(null), []);
+  const { showToast } = useToast();
   const cancelDelete = useCallback(() => setToDelete(null), []);
 
   const requestKey = `${editingId}:${formVersion}`;
@@ -65,11 +62,6 @@ export function AdminFunctionsPage() {
 
   const current = loaded?.key === requestKey ? loaded : null;
 
-  function showFeedback(type: ToastType, message: string) {
-    feedbackId.current += 1;
-    setFeedback({ id: feedbackId.current, type, message });
-  }
-
   function edit(id: number | null) {
     setEditingId(id);
     setFormVersion((version) => version + 1);
@@ -82,7 +74,7 @@ export function AdminFunctionsPage() {
 
     reload();
     edit(data.id);
-    showFeedback('sucesso', 'Pronto! Função salva.');
+    showToast('sucesso', 'Pronto! Função salva.');
   }
 
   async function confirmDelete(fn: FunctionSummary) {
@@ -92,9 +84,9 @@ export function AdminFunctionsPage() {
       await deleteFunction(fn.id);
       reload();
       if (fn.id === editingId) edit(null);
-      showFeedback('sucesso', 'Função apagada.');
-    } catch {
-      showFeedback('erro', 'Não deu para apagar a função. Tente de novo.');
+      showToast('sucesso', 'Função apagada.');
+    } catch (error) {
+      showToast('erro', apiErrorMessage(error, 'Não deu para apagar a função. Tente de novo.'));
     } finally {
       setIsDeleting(false);
       setToDelete(null);
@@ -138,7 +130,9 @@ export function AdminFunctionsPage() {
         )}
 
         {editingId !== null && !current && (
-          <p className="bg-surface px-10 py-8 text-ink-muted">Carregando função...</p>
+          <p role="status" className="bg-surface px-10 py-8 text-ink-muted">
+            Carregando função...
+          </p>
         )}
 
         {current && !current.values && (
@@ -167,15 +161,6 @@ export function AdminFunctionsPage() {
           isBusy={isDeleting}
           onCancel={cancelDelete}
           onConfirm={() => confirmDelete(toDelete)}
-        />
-      )}
-
-      {feedback && (
-        <Toast
-          key={feedback.id}
-          type={feedback.type}
-          message={feedback.message}
-          onDismiss={dismissFeedback}
         />
       )}
     </main>

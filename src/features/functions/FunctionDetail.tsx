@@ -107,7 +107,11 @@ export function FunctionDetail({ fn, onClose }: FunctionDetailProps) {
           </DetailSection>
 
           <DetailSection title="Parâmetros">
-            {!current && <p className="text-ink-muted">Carregando parâmetros...</p>}
+            {!current && (
+              <p role="status" className="text-ink-muted">
+                Carregando parâmetros...
+              </p>
+            )}
             {current?.failed && (
               <p role="alert" className="text-danger-text">
                 Não foi possível carregar os parâmetros.

@@ -137,8 +137,9 @@ describe('apiFieldErrors', () => {
       fields: {},
       general: 'Perdi a conexão. Vamos tentar de novo?',
     });
+    // Um erro do próprio app não é culpa da conexão.
     expect(apiFieldErrors(new Error('qualquer')).general).toBe(
-      'Perdi a conexão. Vamos tentar de novo?',
+      'Não deu para salvar a função. Confira os campos e tente de novo.',
     );
   });
 });
