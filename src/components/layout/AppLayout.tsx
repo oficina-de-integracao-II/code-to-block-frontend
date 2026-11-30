@@ -5,6 +5,9 @@ import { useEditor } from '../../features/editor/EditorContext';
 import { EditorErrorBoundary } from '../../features/editor/EditorErrorBoundary';
 import { FunctionsPanel } from '../../features/functions/FunctionsPanel';
 import { LogoutButton } from '../../features/auth/LogoutButton';
+import { ProjectName } from '../../features/projects/ProjectName';
+import { SaveProjectButton } from '../../features/projects/SaveProjectButton';
+import { UnsavedChangesNotice } from '../../features/projects/UnsavedChangesNotice';
 
 // O Monaco é pesado: carregado só quando a área de trabalho abre.
 const CodeEditor = lazy(() =>
@@ -16,10 +19,17 @@ export function AppLayout() {
 
   return (
     <main className="min-h-screen bg-gray-50 p-6 text-gray-900">
-      <header className="flex items-center justify-between border-b border-gray-200 pb-4">
-        <h1 className="text-2xl font-bold">Code to Blocks</h1>
-        <LogoutButton />
+      <header className="flex items-center justify-between gap-4 border-b border-gray-200 pb-4">
+        <div className="flex min-w-0 items-center gap-4">
+          <h1 className="shrink-0 text-2xl font-bold">Code to Blocks</h1>
+          <ProjectName />
+        </div>
+        <div className="flex shrink-0 items-center gap-4">
+          <SaveProjectButton />
+          <LogoutButton />
+        </div>
       </header>
+      <UnsavedChangesNotice />
 
       {/* Colunas do protótipo (340 | editor | 480) só a partir de 1280px; abaixo
           disso os blocos descem para o editor não ficar estreito demais. */}
