@@ -7,7 +7,7 @@ import {
   parseBlockDefinition,
   toFormValues,
   toFunctionInput,
-} from './functionForm';
+} from './functionFormValues';
 
 /** Erro do axios com a resposta do backend, no formato `ApiError`. */
 function apiError(status: number, message: string | string[]) {

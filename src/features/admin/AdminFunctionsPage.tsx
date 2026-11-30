@@ -14,7 +14,7 @@ import {
   type FunctionSummary,
 } from '../functions/functionsApi';
 import { FunctionForm } from './FunctionForm';
-import { EMPTY_FUNCTION_FORM, toFormValues, type FunctionFormValues } from './functionForm';
+import { EMPTY_FUNCTION_FORM, toFormValues, type FunctionFormValues } from './functionFormValues';
 import { FunctionList } from './FunctionList';
 
 /**

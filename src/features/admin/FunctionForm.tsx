@@ -11,7 +11,7 @@ import {
   type FieldErrors,
   type FunctionField,
   type FunctionFormValues,
-} from './functionForm';
+} from './functionFormValues';
 
 // A prévia usa o Blockly, que é pesado: carregado só quando o formulário aparece.
 const BlockPreview = lazy(() =>
