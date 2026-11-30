@@ -36,6 +36,29 @@ jobs:
       - name: Check test coverage
         run: npm run test:cov
 
+      # O resumo aparece na execução do CI do PR, e o relatório HTML vai como artefato,
+      # inclusive quando a cobertura fica abaixo do mínimo.
+      - name: Publish coverage summary
+        if: ${{ !cancelled() }}
+        run: |
+          if [ -f coverage/coverage-summary.txt ]; then
+            {
+              echo '### Cobertura de testes'
+              echo '```'
+              cat coverage/coverage-summary.txt
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload coverage report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage/
+          retention-days: 14
+          if-no-files-found: ignore
+
       - name: Build application
         run: npm run build
     
