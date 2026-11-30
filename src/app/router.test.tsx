@@ -12,6 +12,6 @@ describe('AppRouter', () => {
 
     render(<AppRouter />);
 
-    expect(screen.getByText('Bem-vindo ao editor!')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Editor' })).toBeInTheDocument();
   });
 });

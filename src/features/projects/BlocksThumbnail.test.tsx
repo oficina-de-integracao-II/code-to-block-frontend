@@ -42,7 +42,9 @@ describe('BlocksThumbnail', () => {
     expect(thumbnailBlocks(stateWith('voar', 'pare')).map(([text]) => text)).toEqual(['Pare();']);
   });
 
-  it('fica vazia para um projeto sem blocos', () => {
-    expect(thumbnailBlocks({})).toEqual([]);
+  it('não aparece para um projeto sem blocos', () => {
+    const { container } = render(<BlocksThumbnail state={{}} functions={functions} />);
+
+    expect(container).toBeEmptyDOMElement();
   });
 });

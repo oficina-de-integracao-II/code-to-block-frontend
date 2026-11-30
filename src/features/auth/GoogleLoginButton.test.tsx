@@ -1,5 +1,5 @@
 import { render, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { GoogleLoginButton } from './GoogleLoginButton';
 
 vi.mock('./loadGoogleScript', () => ({
@@ -33,6 +33,23 @@ describe('GoogleLoginButton', () => {
       expect.objectContaining({ client_id: 'client-id-teste' }),
     ));
     expect(renderButton).toHaveBeenCalledTimes(1);
+    // Sem medida do contêiner, usa a largura do cartão de desktop.
+    expect(renderButton.mock.calls[0][1]).toMatchObject({ width: 370 });
+  });
+
+  it('acompanha a largura do cartão em telas estreitas, até 370px', async () => {
+    vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'client-id-teste');
+    const { renderButton } = mockGoogleSdk();
+    // O jsdom não calcula layout: a largura do cartão em um celular de 390px.
+    const offsetWidth = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(272);
+    onTestFinished(() => {
+      offsetWidth.mockRestore();
+    });
+
+    render(<GoogleLoginButton onSuccess={vi.fn()} onError={vi.fn()} />);
+
+    await waitFor(() => expect(renderButton).toHaveBeenCalledTimes(1));
+    expect(renderButton.mock.calls[0][1]).toMatchObject({ width: 272 });
   });
 
   it('chama onSuccess com o ID token quando o Google retorna credential', async () => {

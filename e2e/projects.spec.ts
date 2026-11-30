@@ -61,7 +61,10 @@ test('salvar, recarregar a página e abrir o projeto', async ({ page }) => {
 
   // Guarda o projeto.
   await editor.click();
-  await page.keyboard.insertText('Andar();\nPare();');
+  // Linha a linha: no Firefox, `insertText` com quebras de linha duplica o texto no Monaco.
+  await page.keyboard.type('Andar();');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Pare();');
   await page.getByRole('button', { name: 'Guardar' }).click();
   await page.getByLabel('Nome do projeto').fill('Meu robô');
   await page.getByRole('dialog').getByRole('button', { name: 'Guardar' }).click();

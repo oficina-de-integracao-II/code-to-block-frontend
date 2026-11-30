@@ -1,6 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { loadGoogleScript } from './loadGoogleScript';
 
+/** Largura do botão no cartão de login de desktop. */
+const BUTTON_MAX_WIDTH = 370;
+
 type GoogleLoginButtonProps = {
   onSuccess: (idToken: string) => void;
   onError: () => void;
@@ -40,7 +43,9 @@ export function GoogleLoginButton({ onSuccess, onError }: GoogleLoginButtonProps
           size: 'large',
           text: 'signin_with',
           shape: 'rectangular',
-          width: 370,
+          // O Google desenha o botão com largura fixa: em telas estreitas, ela
+          // acompanha o cartão para o botão não passar da borda.
+          width: Math.min(BUTTON_MAX_WIDTH, containerRef.current.offsetWidth || BUTTON_MAX_WIDTH),
         });
       })
       .catch(() => {

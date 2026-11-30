@@ -15,7 +15,11 @@ type ProjectCardProps = {
 /** Cartão de um projeto na lista (frame "S06 Com projetos"). */
 export function ProjectCard({ project, functions, onOpen, onDelete }: ProjectCardProps) {
   return (
-    <li className="flex items-center gap-4 rounded-16 bg-[#f5f7fc] p-4">
+    // Em telas estreitas o cartão empilha, para o nome não ficar espremido ao lado dos botões.
+    <li
+      className="flex items-center gap-4 rounded-16 bg-[#f5f7fc] p-4
+                 max-sm:flex-col max-sm:items-stretch"
+    >
       <BlocksThumbnail state={project.estadoBlocos} functions={functions} />
 
       <div className="flex min-w-0 flex-1 flex-col gap-1">

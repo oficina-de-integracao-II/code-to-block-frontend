@@ -1,5 +1,4 @@
 import { lazy, Suspense } from 'react';
-import { Outlet } from 'react-router-dom';
 import { SyncedBlocksPanel } from '../../features/blocks/SyncedBlocksPanel';
 import { useEditor } from '../../features/editor/EditorContext';
 import { EditorErrorBoundary } from '../../features/editor/EditorErrorBoundary';
@@ -40,11 +39,14 @@ export function AppLayout() {
       </header>
       <UnsavedChangesNotice />
 
-      {/* Colunas do protótipo (340 | editor | 480) só a partir de 1280px; abaixo
-          disso os blocos descem para o editor não ficar estreito demais. */}
+      {/* Três colunas a partir de 1280px, com o editor sempre a mais larga: as
+          medidas do protótipo (340 | editor | 480) a partir de 1536px e laterais
+          mais estreitas entre 1280 e 1535px. Abaixo de 1280px os blocos descem
+          para o editor não ficar estreito demais. */}
       <div
         className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-[280px_minmax(0,1fr)]
-                   xl:grid-cols-[340px_minmax(0,1fr)_480px]"
+                   xl:grid-cols-[280px_minmax(0,1fr)_360px]
+                   2xl:grid-cols-[340px_minmax(0,1fr)_480px]"
       >
         <FunctionsPanel onSelectFunction={insertFunctionCall} />
 
@@ -65,8 +67,6 @@ export function AppLayout() {
           <SyncedBlocksPanel />
         </div>
       </div>
-
-      <Outlet />
     </main>
   );
 }
