@@ -12,6 +12,18 @@ const VIEWPORTS = {
   1280: { width: 1280, height: 720 },
 };
 
+/** Teste de desempenho do RNF01, que roda num projeto só dele. */
+const PERFORMANCE_TEST = /render-performance/;
+
+/** Um projeto por navegador e tamanho de tela: `chromium-1920`, `firefox-1280`... */
+const BROWSER_PROJECTS = Object.entries(BROWSERS).flatMap(([browser, device]) =>
+  Object.entries(VIEWPORTS).map(([size, viewport]) => ({
+    name: `${browser}-${size}`,
+    use: { ...device, viewport },
+    testIgnore: PERFORMANCE_TEST,
+  })),
+);
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
@@ -29,20 +41,18 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
 
-  // Um projeto por navegador e tamanho de tela: `chromium-1920`, `firefox-1280`...
-  projects: Object.entries(BROWSERS).flatMap(([browser, device]) =>
-    Object.entries(VIEWPORTS).map(([size, viewport]) => {
-      const name = `${browser}-${size}`;
-
-      return {
-        name,
-        use: { ...device, viewport },
-        // O RNF01 é medido uma vez só, onde era antes (Chromium em 1280x720):
-        // repetir a medição em paralelo só dividiria a máquina.
-        testIgnore: name === 'chromium-1280' ? [] : /render-performance/,
-      };
-    }),
-  ),
+  projects: [
+    ...BROWSER_PROJECTS,
+    {
+      // O RNF01 é medido no Chromium em 1280x720 e sozinho na máquina: o projeto
+      // só começa quando os outros terminam. Em paralelo com eles, a disputa pela
+      // máquina mudaria o tempo sem o app ter piorado.
+      name: 'desempenho',
+      use: { ...BROWSERS.chromium, viewport: VIEWPORTS[1280] },
+      testMatch: PERFORMANCE_TEST,
+      dependencies: BROWSER_PROJECTS.map(({ name }) => name),
+    },
+  ],
 
   webServer: {
     command: 'npm run dev -- --host 127.0.0.1',
