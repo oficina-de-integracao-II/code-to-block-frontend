@@ -5,6 +5,7 @@ import { useEditor, type MountedEditor } from './EditorContext';
 import { EDITOR_THEME_NAME } from './editorTheme';
 import { useErrorMarkers } from './useErrorMarkers';
 import { useFunctionSuggestions } from './useFunctionSuggestions';
+import { useLineTracing } from './useLineTracing';
 
 const EDITOR_OPTIONS = {
   fontFamily: "'JetBrains Mono', monospace",
@@ -42,6 +43,7 @@ export function CodeEditor() {
 
   useErrorMarkers(mounted, code);
   useFunctionSuggestions(mounted);
+  useLineTracing(mounted);
 
   useEffect(() => () => registerEditor(null), [registerEditor]);
 

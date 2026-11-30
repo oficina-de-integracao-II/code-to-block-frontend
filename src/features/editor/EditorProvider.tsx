@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { EditorContext, type CodeEditorInstance } from './EditorContext';
+import type { SourceRange } from './parser';
 
 function formatFunctionCall(functionName: string) {
   return `${functionName}();`;
@@ -7,6 +8,8 @@ function formatFunctionCall(functionName: string) {
 
 export function EditorProvider({ children }: { children: ReactNode }) {
   const [code, setCode] = useState('');
+  const [cursorLine, setCursorLine] = useState<number | null>(null);
+  const [tracedRange, setTracedRange] = useState<SourceRange | null>(null);
   const editorRef = useRef<CodeEditorInstance | null>(null);
 
   const registerEditor = useCallback((instance: CodeEditorInstance | null) => {
@@ -41,8 +44,17 @@ export function EditorProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ code, setCode, registerEditor, insertFunctionCall }),
-    [code, registerEditor, insertFunctionCall],
+    () => ({
+      code,
+      setCode,
+      registerEditor,
+      insertFunctionCall,
+      cursorLine,
+      setCursorLine,
+      tracedRange,
+      setTracedRange,
+    }),
+    [code, registerEditor, insertFunctionCall, cursorLine, tracedRange],
   );
 
   return <EditorContext.Provider value={value}>{children}</EditorContext.Provider>;

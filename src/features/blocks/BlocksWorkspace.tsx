@@ -1,5 +1,5 @@
 import * as Blockly from 'blockly/core';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type PointerEvent } from 'react';
 import './blocklySetup';
 import type { BlocklyBlockDefinition } from '../functions/functionsApi';
 import { blocksTheme } from './blocksTheme';
@@ -65,6 +65,12 @@ function updateScrollbar(workspace: Blockly.WorkspaceSvg) {
   workspace.scrollbar?.setContainerVisible(scrollHeight > viewHeight);
 }
 
+/** Classe do bloco ligado à linha do editor (estilo em `index.css`). */
+export const TRACED_CLASS = 'code-to-blocks-traced';
+
+/** Quanto o ponteiro pode andar, em pixels, para ainda contar como clique. */
+const CLICK_TOLERANCE = 5;
+
 /** Mantém só os blocos dos tipos que podem ser exibidos, na mesma ordem. */
 function onlyTypes({ blocks }: WorkspaceState, types: ReadonlySet<string>): WorkspaceState {
   return blocks
@@ -76,12 +82,23 @@ type BlocksWorkspaceProps = {
   state: WorkspaceState;
   /** Definições do catálogo para os tipos de bloco usados no estado. */
   definitions: readonly BlocklyBlockDefinition[];
+  highlightedIds?: readonly string[];
+  onSelectBlock?: (blockId: string | null) => void;
 };
 
-export function BlocksWorkspace({ state, definitions }: BlocksWorkspaceProps) {
+export function BlocksWorkspace({
+  state,
+  definitions,
+  highlightedIds = [],
+  onSelectBlock,
+}: BlocksWorkspaceProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const workspaceRef = useRef<Blockly.WorkspaceSvg | null>(null);
   const typesRef = useRef<ReadonlySet<string>>(new Set());
+  /** Onde o ponteiro foi pressionado, para separar clique de arrasto. */
+  const pressRef = useRef<{ x: number; y: number; target: Element } | null>(null);
+  // Em texto, para o efeito do destaque só rodar quando os IDs mudam.
+  const highlighted = highlightedIds.join(' ');
 
   // Cria o workspace uma única vez e o descarta ao sair da tela.
   useEffect(() => {
@@ -117,5 +134,48 @@ export function BlocksWorkspace({ state, definitions }: BlocksWorkspaceProps) {
     updateScrollbar(workspace);
   }, [state, definitions]);
 
-  return <div ref={containerRef} data-testid="blocks-workspace" className="h-full" />;
+  // Precisa vir depois do efeito acima: ao recarregar, os blocos são novos.
+  useEffect(() => {
+    const workspace = workspaceRef.current!;
+    const ids = new Set(highlighted.split(' '));
+    const blocks = workspace.getTopBlocks(true);
+
+    for (const block of blocks) {
+      if (ids.has(block.id)) block.addClass(TRACED_CLASS);
+      else block.removeClass(TRACED_CLASS);
+    }
+
+    // Traz para a área visível um destaque que esteja fora dela.
+    const first = blocks.find((block) => ids.has(block.id));
+    if (first) workspace.scrollBoundsIntoView(first.getBoundingRectangle());
+  }, [highlighted, state, definitions]);
+
+  // Em somente leitura o Blockly ignora o ponteiro nos blocos e não informa
+  // qual foi clicado: o clique é lido direto do SVG. Na fase de captura, porque
+  // o Blockly interrompe a propagação ao terminar o gesto.
+  function handlePointerDown({ button, clientX, clientY, target }: PointerEvent) {
+    pressRef.current =
+      button === 0 ? { x: clientX, y: clientY, target: target as Element } : null;
+  }
+
+  function handlePointerUp({ clientX, clientY }: PointerEvent) {
+    const press = pressRef.current;
+    pressRef.current = null;
+
+    // Arrastar rola o painel e não muda a seleção; a barra de rolagem também não.
+    if (!press || Math.hypot(clientX - press.x, clientY - press.y) > CLICK_TOLERANCE) return;
+    if (press.target.closest('.blocklyScrollbarVertical')) return;
+
+    onSelectBlock?.(press.target.closest('.blocklyBlock')?.getAttribute('data-id') ?? null);
+  }
+
+  return (
+    <div
+      ref={containerRef}
+      data-testid="blocks-workspace"
+      className="h-full"
+      onPointerDownCapture={handlePointerDown}
+      onPointerUpCapture={handlePointerUp}
+    />
+  );
 }

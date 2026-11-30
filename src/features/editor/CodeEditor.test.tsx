@@ -1,8 +1,9 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { TOKEN_KEY } from '../../services/api';
+import { EMPTY_CHANGE_EVENT } from '../../test/monacoMock';
 import { AuthContext } from '../auth/AuthContext';
 import { FunctionsContext, type FunctionsContextValue } from '../functions/FunctionsContext';
 import { FunctionsPanel } from '../functions/FunctionsPanel';
@@ -109,6 +110,17 @@ describe('CodeEditor', () => {
     await user.type(screen.getByLabelText('Editor de código'), 'Andar();');
 
     expect(screen.getByTestId('code-state')).toHaveTextContent('Andar();');
+  });
+
+  it('esvazia o código quando o Monaco avisa uma mudança sem texto', async () => {
+    const user = userEvent.setup();
+    renderWorkspace();
+    const editor = screen.getByLabelText('Editor de código');
+    await user.type(editor, 'Andar();');
+
+    fireEvent(editor, new Event(EMPTY_CHANGE_EVENT));
+
+    expect(screen.getByTestId('code-state')).toBeEmptyDOMElement();
   });
 
   it('mantém a ordem das chamadas inseridas antes de o editor montar', async () => {
