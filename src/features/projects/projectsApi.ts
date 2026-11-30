@@ -15,8 +15,11 @@ export type Project = ProjectInput & {
   atualizadoEm: string;
 };
 
-/** Limite de `nome` no contrato do backend. */
+/** Limites do backend (`PROJECT_LIMITS`), em caracteres. */
 export const PROJECT_NAME_MAX_LENGTH = 100;
+export const PROJECT_CODE_MAX_LENGTH = 10_000;
+/** Do `estadoBlocos` serializado em JSON. */
+export const PROJECT_BLOCKS_MAX_LENGTH = 50_000;
 
 export function createProject(input: ProjectInput) {
   return api.post<Project>('/projects', input);

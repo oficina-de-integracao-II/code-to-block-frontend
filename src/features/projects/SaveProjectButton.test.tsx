@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { TOAST_DURATION_MS } from '../../components/ui/Toast';
 import { server } from '../../test/server';
@@ -37,9 +37,9 @@ const catalog: FunctionsContextValue = {
 const UNSAVED = 'Você mudou coisas e ainda não guardou.';
 
 /** Barra superior e editor, como na área de trabalho. */
-function renderWorkspace() {
+function renderWorkspace(functionsContext = catalog) {
   render(
-    <FunctionsContext.Provider value={catalog}>
+    <FunctionsContext.Provider value={functionsContext}>
       <EditorProvider>
         <ProjectProvider>
           <ProjectName />
@@ -213,6 +213,81 @@ describe('SaveProjectButton', () => {
     expect(() => render(<Lonely />)).toThrow(
       'useProject deve ser usado dentro de um ProjectProvider',
     );
+  });
+
+  it('não guarda enquanto o catálogo não carrega, para não perder os blocos', async () => {
+    const requests = trackProjectRequests();
+    const { user, editor } = renderWorkspace({ ...catalog, loading: true });
+
+    await user.type(editor, 'Andar();');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    await user.type(screen.getByLabelText('Nome do projeto'), 'Meu robô');
+    await user.keyboard('{Enter}');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Preciso das funções para guardar os blocos. Espere elas carregarem e tente de novo.',
+    );
+    expect(screen.getByText(UNSAVED)).toBeInTheDocument();
+    expect(requests).toEqual([]);
+  });
+
+  it('explica o limite quando o código é grande demais, sem enviar', async () => {
+    const requests = trackProjectRequests();
+    const { user, editor } = renderWorkspace();
+
+    await user.click(editor);
+    await user.paste('Andar();'.repeat(1251));
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    await user.type(screen.getByLabelText('Nome do projeto'), 'Meu robô');
+    await user.keyboard('{Enter}');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'O código passou de 10.000 caracteres. Divida em projetos menores para guardar.',
+    );
+    expect(requests).toEqual([]);
+  });
+
+  it('se o projeto foi apagado, o próximo "Guardar" cria um novo com o código', async () => {
+    const requests = trackProjectRequests();
+    const { user, editor } = renderWorkspace();
+    await user.type(editor, 'Andar();');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    await user.type(screen.getByLabelText('Nome do projeto'), 'Meu robô');
+    await user.keyboard('{Enter}');
+    await screen.findByText('Pronto! Projeto guardado.');
+    server.use(
+      http.put(`${API}/projects/:id`, () => new HttpResponse(null, { status: 404 }), {
+        once: true,
+      }),
+    );
+
+    await user.type(editor, 'Pare();');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Esse projeto foi apagado. Clique em "Guardar" para criar um novo com este código.',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    await user.type(screen.getByLabelText('Nome do projeto'), 'Meu robô 2');
+    await user.keyboard('{Enter}');
+    expect(await screen.findByText('Pronto! Projeto guardado.')).toBeInTheDocument();
+    expect(requests.map(({ method }) => method)).toEqual(['POST', 'PUT', 'POST']);
+    expect(requests[2].body).toMatchObject({ nome: 'Meu robô 2', codigoFonte: 'Andar();Pare();' });
+  });
+
+  it('não fecha o diálogo enquanto guarda, porque o projeto seria criado mesmo assim', async () => {
+    server.use(http.post(`${API}/projects`, () => delay('infinite')));
+    const { user } = renderWorkspace();
+
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    await user.type(screen.getByLabelText('Nome do projeto'), 'Meu robô');
+    await user.keyboard('{Enter}');
+
+    const dialog = screen.getByRole('dialog', { name: 'Guardar projeto' });
+    expect(within(dialog).getByRole('button', { name: 'Cancelar' })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: 'Fechar' })).toBeDisabled();
+    await user.keyboard('{Escape}');
+    expect(dialog).toBeInTheDocument();
   });
 
   it('cancelar fecha o diálogo sem guardar', async () => {
