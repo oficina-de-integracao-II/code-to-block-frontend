@@ -12,7 +12,7 @@ import {
   type FieldErrors,
   type FunctionField,
   type FunctionFormValues,
-} from './functionForm';
+} from './functionFormValues';
 
 // A prévia usa o Blockly, que é pesado: carregado só quando o formulário aparece.
 const BlockPreview = lazy(() =>
@@ -129,7 +129,7 @@ export function FunctionForm({ title, initialValues, onSave, onCancel }: Functio
         {/* Os botões têm a largura do texto, como no protótipo. */}
         <div className="flex justify-end gap-3">
           <div>
-            <Button type="button" styleVariant="secundario" onClick={onCancel}>
+            <Button type="button" styleVariant="secundario" disabled={isSaving} onClick={onCancel}>
               Cancelar
             </Button>
           </div>

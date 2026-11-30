@@ -14,7 +14,9 @@ const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
  * "atualizado ontem", "atualizado há 3 dias".
  */
 export function formatUpdatedAt(isoDate: string, now = new Date()) {
-  const seconds = (new Date(isoDate).getTime() - now.getTime()) / 1000;
+  // Com o relógio do computador atrasado, a data do servidor fica no futuro:
+  // conta como agora.
+  const seconds = Math.min(0, (new Date(isoDate).getTime() - now.getTime()) / 1000);
   const [unit, size] = UNITS.find(([, unitSize]) => Math.abs(seconds) >= unitSize) ?? [];
 
   return unit && size

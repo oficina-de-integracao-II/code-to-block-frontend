@@ -109,9 +109,11 @@ export function MockMonacoEditor({ defaultValue, onChange, onMount, options }: E
       // O cursor do textarea faz o papel da posição do Monaco.
       getModel: () => ({
         getFullModelRange: () => ({ getEndPosition: () => textarea.value.length }),
-        // Como no Monaco, trocar o texto do modelo dispara o onChange.
+        // Como no Monaco, trocar o texto do modelo dispara o onChange e leva o
+        // cursor ao início.
         setValue: (text: string) => {
           textarea.value = text;
+          textarea.setSelectionRange(0, 0);
           onChange?.(text, {} as never);
         },
       }),

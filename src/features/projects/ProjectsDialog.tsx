@@ -5,7 +5,13 @@ import { apiErrorMessage } from '../../services/apiErrors';
 import { useFunctions } from '../functions/FunctionsContext';
 import { useProject } from './ProjectContext';
 import { ProjectsListDialog, type ProjectsListState } from './ProjectsListDialog';
-import { deleteProject, listProjects, type Project, type ProjectPage } from './projectsApi';
+import {
+  deleteProject,
+  isProjectNotFound,
+  listProjects,
+  type Project,
+  type ProjectPage,
+} from './projectsApi';
 
 /** Projetos por página da lista. */
 export const PROJECTS_PAGE_SIZE = 5;
@@ -75,7 +81,11 @@ export function ProjectsDialog({ onClose }: { onClose: () => void }) {
     setIsDeleting(true);
 
     try {
-      await deleteProject(project.id);
+      // 404: já tinha sido apagado (em outra aba, por exemplo). Segue como
+      // apagado, para o cartão sair da lista.
+      await deleteProject(project.id).catch((error: unknown) => {
+        if (!isProjectNotFound(error)) throw error;
+      });
       forgetProject(project.id);
       // Apagar o único projeto da página leva à página anterior.
       const wasLastOnPage = current?.page?.items.length === 1 && pageNumber > 1;

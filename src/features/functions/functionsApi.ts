@@ -1,3 +1,4 @@
+import axios from 'axios';
 import { api } from '../../services/api';
 
 export type BlocklyArg = Record<string, unknown>;
@@ -59,4 +60,9 @@ export function updateFunction(id: number, input: FunctionInput) {
 
 export function deleteFunction(id: number) {
   return api.delete(`/functions/${id}`);
+}
+
+/** A função não existe mais: foi apagada em outra aba ou pela API. */
+export function isFunctionNotFound(error: unknown) {
+  return axios.isAxiosError(error) && error.response?.status === 404;
 }

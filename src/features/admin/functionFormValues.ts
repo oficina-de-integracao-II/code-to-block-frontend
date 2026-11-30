@@ -129,6 +129,16 @@ export function apiFieldErrors(error: unknown): { fields: FieldErrors; general?:
     return { fields: {}, general: apiErrorMessage(error, SAVE_ERROR_MESSAGE) };
   }
 
+  // O backend confere o perfil atual, e a tela usa o do login: quem deixou de
+  // ser ADMIN recebe 403, e conferir os campos não resolve.
+  if (error.response.status === 403) {
+    return {
+      fields: {},
+      general:
+        'Você não tem mais permissão para mudar o catálogo. Entre de novo para continuar.',
+    };
+  }
+
   const message = error.response.data?.message;
   const fields: FieldErrors = {};
   const others: string[] = [];

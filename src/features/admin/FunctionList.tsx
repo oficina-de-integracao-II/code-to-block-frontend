@@ -6,24 +6,38 @@ import type { FunctionSummary } from '../functions/functionsApi';
 type FunctionListProps = {
   /** Função aberta no formulário, destacada na lista. */
   selectedId: number | null;
+  /** Trava as ações enquanto uma função é salva. */
+  disabled?: boolean;
   onNew: () => void;
   onEdit: (fn: FunctionSummary) => void;
   onDelete: (fn: FunctionSummary) => void;
 };
 
+const iconButtonClasses = 'cursor-pointer disabled:cursor-not-allowed disabled:opacity-50';
+
 /** Coluna "Funções do catálogo" do protótipo (frame "S07 Admin funcoes"). */
-export function FunctionList({ selectedId, onNew, onEdit, onDelete }: FunctionListProps) {
+export function FunctionList({
+  selectedId,
+  disabled = false,
+  onNew,
+  onEdit,
+  onDelete,
+}: FunctionListProps) {
   const { functions, loading, error, reload } = useFunctions();
 
   return (
     <section aria-label="Funções do catálogo" className="flex flex-col bg-surface">
       <header className="flex items-center justify-between gap-4 px-8 py-6">
         <h2 className="font-heading text-[22px] font-bold text-ink">Funções do catálogo</h2>
+        {/* Desabilitado como o componente "Botão" do protótipo: cinza, sem borda e sombra. */}
         <button
           type="button"
+          disabled={disabled}
           onClick={onNew}
           className="h-11 shrink-0 rounded-16 border-[3px] border-ink bg-primary px-6
-            font-heading text-lg font-bold text-white shadow-[0px_4px_0px_0px_#1f2945]"
+            font-heading text-lg font-bold text-white shadow-[0px_4px_0px_0px_#1f2945]
+            disabled:cursor-not-allowed disabled:border-transparent disabled:bg-[#d5dbe8]
+            disabled:text-ink-muted disabled:shadow-none"
         >
           + Nova função
         </button>
@@ -68,16 +82,18 @@ export function FunctionList({ selectedId, onNew, onEdit, onDelete }: FunctionLi
                 <button
                   type="button"
                   aria-label={`Editar "${fn.nome}"`}
+                  disabled={disabled}
                   onClick={() => onEdit(fn)}
-                  className="cursor-pointer"
+                  className={iconButtonClasses}
                 >
                   <img src={pencilIcon} alt="" className="size-6" />
                 </button>
                 <button
                   type="button"
                   aria-label={`Apagar "${fn.nome}"`}
+                  disabled={disabled}
                   onClick={() => onDelete(fn)}
-                  className="cursor-pointer"
+                  className={iconButtonClasses}
                 >
                   <img src={trashIcon} alt="" className="size-6" />
                 </button>

@@ -351,7 +351,7 @@ describe('AdminFunctionsPage', () => {
     mockCatalog([andar]);
     server.use(
       http.post(`${API}/functions`, () =>
-        HttpResponse.json({ statusCode: 403, message: 'Forbidden resource' }, { status: 403 }),
+        HttpResponse.json({ statusCode: 500, message: 'Internal server error' }, { status: 500 }),
       ),
     );
     const user = renderPage();
@@ -429,5 +429,59 @@ describe('AdminFunctionsPage', () => {
     const message = await screen.findByText('Não deu para apagar a função. Tente de novo.');
     expect(message).toBeVisible();
     expect(within(list()).getByText('Andar')).toBeInTheDocument();
+  });
+
+  it('trava a lista enquanto salva, para a resposta não ir para outra função', async () => {
+    mockCatalog([andar]);
+    server.use(http.put(`${API}/functions/:id`, () => delay('infinite')));
+    const user = renderPage();
+    await user.click(await within(list()).findByRole('button', { name: 'Editar "Andar"' }));
+    await screen.findByRole('region', { name: 'Editar função: Andar' });
+
+    await user.click(screen.getByRole('button', { name: 'Salvar função' }));
+
+    expect(within(list()).getByRole('button', { name: '+ Nova função' })).toBeDisabled();
+    expect(within(list()).getByRole('button', { name: 'Editar "Andar"' })).toBeDisabled();
+    expect(within(list()).getByRole('button', { name: 'Apagar "Andar"' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toBeDisabled();
+  });
+
+  it('não fecha a confirmação enquanto a função é apagada', async () => {
+    mockCatalog([andar]);
+    server.use(http.delete(`${API}/functions/:id`, () => delay('infinite')));
+    const user = renderPage();
+
+    await user.click(await within(list()).findByRole('button', { name: 'Apagar "Andar"' }));
+    await user.click(screen.getByRole('button', { name: 'Apagar' }));
+
+    const confirm = screen.getByRole('alertdialog', { name: 'Apagar "Andar"?' });
+    expect(within(confirm).getByRole('button', { name: 'Voltar' })).toBeDisabled();
+    await user.keyboard('{Escape}');
+    expect(confirm).toBeInTheDocument();
+  });
+
+  it('trata como apagada a função que já tinha sido removida (404)', async () => {
+    const { requests } = mockCatalog([andar]);
+    server.use(
+      http.delete(`${API}/functions/:id`, ({ params }) => {
+        requests.push({ method: 'DELETE', path: `/functions/${params.id}` });
+        return HttpResponse.json({ message: 'Função não encontrada' }, { status: 404 });
+      }),
+      http.get(`${API}/functions`, () =>
+        HttpResponse.json(
+          requests.some(({ method }) => method === 'DELETE') ? [] : [andar],
+        ),
+      ),
+    );
+    const user = renderPage();
+    await user.click(await within(list()).findByRole('button', { name: 'Editar "Andar"' }));
+    await screen.findByRole('region', { name: 'Editar função: Andar' });
+
+    await user.click(within(list()).getByRole('button', { name: 'Apagar "Andar"' }));
+    await user.click(screen.getByRole('button', { name: 'Apagar' }));
+
+    expect(await screen.findByText('Função apagada.')).toBeInTheDocument();
+    await waitFor(() => expect(within(list()).queryByText('Andar')).not.toBeInTheDocument());
+    expect(screen.getByRole('region', { name: 'Nova função' })).toBeInTheDocument();
   });
 });
