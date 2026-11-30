@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import type { Project } from './projectsApi';
 
 /** Projeto aberto na área de trabalho. */
 export type CurrentProject = {
@@ -16,6 +17,10 @@ export type ProjectContextValue = {
    * primeira vez (`POST`) e atualiza o mesmo projeto depois (`PUT`).
    */
   saveProject: (nome: string) => Promise<void>;
+  /** Abre um projeto guardado: o código vai para o editor e os blocos se refazem. */
+  openProject: (project: Project) => void;
+  /** Desliga o projeto apagado: o próximo salvamento cria um projeto novo. */
+  forgetProject: (id: number) => void;
 };
 
 export const ProjectContext = createContext<ProjectContextValue | undefined>(undefined);

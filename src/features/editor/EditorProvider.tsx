@@ -43,18 +43,32 @@ export function EditorProvider({ children }: { children: ReactNode }) {
     editor.focus();
   }, []);
 
+  const replaceCode = useCallback((text: string) => {
+    const model = editorRef.current?.getModel();
+
+    // O Monaco é a fonte do texto: trocar o modelo dispara o onChange, que
+    // atualiza `code`. Sem editor montado, o estado vira o `defaultValue`.
+    if (model) {
+      model.setValue(text);
+    } else {
+      setCode(text);
+    }
+    setTracedRange(null);
+  }, []);
+
   const value = useMemo(
     () => ({
       code,
       setCode,
       registerEditor,
       insertFunctionCall,
+      replaceCode,
       cursorLine,
       setCursorLine,
       tracedRange,
       setTracedRange,
     }),
-    [code, registerEditor, insertFunctionCall, cursorLine, tracedRange],
+    [code, registerEditor, insertFunctionCall, replaceCode, cursorLine, tracedRange],
   );
 
   return <EditorContext.Provider value={value}>{children}</EditorContext.Provider>;

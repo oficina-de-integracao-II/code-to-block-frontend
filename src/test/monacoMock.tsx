@@ -31,7 +31,7 @@ export const EMPTY_CHANGE_EVENT = 'monaco:empty-change';
 /**
  * Substitui o Monaco nos testes por um <textarea>, já que o jsdom não
  * suporta o editor real. Simula apenas o necessário: onChange, onMount
- * e uma instância com getSelection, executeEdits, focus, getModel,
+ * e uma instância com getSelection, executeEdits, focus, getModel (com setValue),
  * setPosition e pushUndoStop. Os marcadores de erro aparecem numa lista,
  * com o intervalo em `data-range` (linha:coluna-linha:coluna). As sugestões
  * da palavra antes do cursor aparecem em outra lista; clicar aceita.
@@ -109,6 +109,11 @@ export function MockMonacoEditor({ defaultValue, onChange, onMount, options }: E
       // O cursor do textarea faz o papel da posição do Monaco.
       getModel: () => ({
         getFullModelRange: () => ({ getEndPosition: () => textarea.value.length }),
+        // Como no Monaco, trocar o texto do modelo dispara o onChange.
+        setValue: (text: string) => {
+          textarea.value = text;
+          onChange?.(text, {} as never);
+        },
       }),
       setPosition: (offset: number) => textarea.setSelectionRange(offset, offset),
       getPosition: cursorPosition,

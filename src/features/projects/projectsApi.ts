@@ -15,6 +15,14 @@ export type Project = ProjectInput & {
   atualizadoEm: string;
 };
 
+/** Página de `GET /projects`: do mais recente para o mais antigo. */
+export type ProjectPage = {
+  items: Project[];
+  page: number;
+  limit: number;
+  total: number;
+};
+
 /** Limite de `nome` no contrato do backend. */
 export const PROJECT_NAME_MAX_LENGTH = 100;
 
@@ -24,4 +32,12 @@ export function createProject(input: ProjectInput) {
 
 export function updateProject(id: number, input: ProjectInput) {
   return api.put<Project>(`/projects/${id}`, input);
+}
+
+export function listProjects(page: number, limit: number) {
+  return api.get<ProjectPage>('/projects', { params: { page, limit } });
+}
+
+export function deleteProject(id: number) {
+  return api.delete(`/projects/${id}`);
 }
