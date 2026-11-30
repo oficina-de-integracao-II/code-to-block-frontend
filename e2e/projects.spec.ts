@@ -61,7 +61,9 @@ test('salvar, recarregar a página e abrir o projeto', async ({ page }) => {
 
   // Guarda o projeto.
   await editor.click();
-  // Linha a linha: no Firefox, `insertText` com quebras de linha duplica o texto no Monaco.
+  // Linha a linha: no Firefox, o `insertText` do Playwright com quebras de linha
+  // duplica o texto no Monaco. Não é defeito do app: colar de verdade (Ctrl+V) um
+  // código de várias linhas funciona nos dois navegadores.
   await page.keyboard.type('Andar();');
   await page.keyboard.press('Enter');
   await page.keyboard.type('Pare();');

@@ -5,9 +5,12 @@ import { DEFAULT_BLOCK_COLOUR } from './blockColour';
 
 const ICON_EXTENSION = 'code_to_blocks_icon';
 
-/** Ícone de 20px antes do nome, como no componente "Bloco" do protótipo. */
+/**
+ * Ícone de 20px antes do nome, como no componente "Bloco" do protótipo. Um
+ * bloco sem texto (`message0` vazio, como num rascunho da prévia) fica sem ícone.
+ */
 function addIcon(this: Blockly.Block) {
-  this.inputList[0].insertFieldAt(0, new Blockly.FieldImage(blockIcon, 20, 20, ''));
+  this.inputList[0]?.insertFieldAt(0, new Blockly.FieldImage(blockIcon, 20, 20, ''));
 }
 
 /**

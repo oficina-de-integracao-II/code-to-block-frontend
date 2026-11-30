@@ -13,9 +13,11 @@ const BLOCK_GAP = 8;
 const OUTLINE_OFFSET = 2;
 
 /**
- * Rola como uma lista: do topo até o último bloco, e a barra some quando tudo
- * cabe no painel. O padrão do Blockly deixa rolar para além dos blocos. Sem
- * zoom, a escala é sempre 1 e as medidas em pixels valem para o workspace.
+ * Rola como uma lista: do topo até o último bloco e, para os blocos mais largos
+ * que o painel (nomes longos), até a borda direita do maior. Cada barra some
+ * quando tudo cabe naquele sentido. O padrão do Blockly deixa rolar para além
+ * dos blocos. Sem zoom, a escala é sempre 1 e as medidas em pixels valem para
+ * o workspace.
  */
 class ListMetricsManager extends Blockly.MetricsManager {
   override getScrollMetrics(
@@ -23,20 +25,26 @@ class ListMetricsManager extends Blockly.MetricsManager {
     view = this.getViewMetrics(),
     content = this.getContentMetrics(),
   ) {
+    const contentRight = content.left + content.width + OUTLINE_OFFSET;
     const contentBottom = content.top + content.height + OUTLINE_OFFSET;
 
-    return { top: 0, left: 0, width: view.width, height: Math.max(contentBottom, view.height) };
+    return {
+      top: 0,
+      left: 0,
+      width: Math.max(contentRight, view.width),
+      height: Math.max(contentBottom, view.height),
+    };
   }
 }
 
 // Somente leitura (RF16): sem toolbox, lixeira, menu de contexto e sem mover,
-// editar ou excluir blocos. Só a rolagem vertical continua ativa.
+// editar ou excluir blocos. Só a rolagem continua ativa.
 const WORKSPACE_OPTIONS: Blockly.BlocklyOptions = {
   readOnly: true,
   renderer: 'zelos',
   theme: blocksTheme,
   move: {
-    scrollbars: { horizontal: false, vertical: true },
+    scrollbars: { horizontal: true, vertical: true },
     drag: true,
     wheel: true,
   },
@@ -59,10 +67,11 @@ function stackVertically(workspace: Blockly.WorkspaceSvg) {
   }
 }
 
-/** Mostra a barra de rolagem só quando os blocos não cabem no painel. */
-function updateScrollbar(workspace: Blockly.WorkspaceSvg) {
-  const { scrollHeight, viewHeight } = workspace.getMetrics();
-  workspace.scrollbar?.setContainerVisible(scrollHeight > viewHeight);
+/** Mostra cada barra de rolagem só quando os blocos não cabem naquele sentido. */
+function updateScrollbars(workspace: Blockly.WorkspaceSvg) {
+  const { scrollWidth, viewWidth, scrollHeight, viewHeight } = workspace.getMetrics();
+  workspace.scrollbar?.hScroll?.setContainerVisible(scrollWidth > viewWidth);
+  workspace.scrollbar?.vScroll?.setContainerVisible(scrollHeight > viewHeight);
 }
 
 /** Classe do bloco ligado à linha do editor (estilo em `index.css`). */
@@ -109,7 +118,7 @@ export function BlocksWorkspace({
     // Acompanha o tamanho do painel quando o layout muda (janela, colunas).
     const observer = new ResizeObserver(() => {
       Blockly.svgResize(workspace);
-      updateScrollbar(workspace);
+      updateScrollbars(workspace);
     });
     observer.observe(container);
 
@@ -131,7 +140,7 @@ export function BlocksWorkspace({
     const workspace = workspaceRef.current!;
     Blockly.serialization.workspaces.load(onlyTypes(state, typesRef.current), workspace);
     stackVertically(workspace);
-    updateScrollbar(workspace);
+    updateScrollbars(workspace);
   }, [state, definitions]);
 
   // Precisa vir depois do efeito acima: ao recarregar, os blocos são novos.
