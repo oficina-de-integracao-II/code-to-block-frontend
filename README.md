@@ -26,6 +26,30 @@ A arquitetura planejada para a aplicação é composta por:
 - **Parser/interpretador:** identifica as funções conhecidas no código, no próprio frontend.
 - **Renderizador de blocos:** representa visualmente as chamadas reconhecidas em um painel Blockly somente leitura (sem toolbox e sem mover, editar ou excluir blocos), com um bloco por chamada, na ordem do código, empilhados verticalmente e com rolagem. O painel acompanha o editor com um debounce de 300 ms (RNF01: até 1 segundo); comandos com erro ficam de fora e são sublinhados no editor, sem remover os blocos válidos. Bloco e linha ficam ligados (RF14): clicar num bloco destaca a linha de origem no editor, e a linha do cursor destaca os blocos dela; o destaque sai ao clicar fora ou ao deixar o editor. Como o Blockly ignora o ponteiro nos blocos em somente leitura, o clique é lido direto do SVG. Os tipos de bloco vêm da `blocoDefinicao` de cada função do catálogo.
 - **Painel de funções:** apresenta o catálogo de funções disponibilizado pelo backend.
+- **Exportação `.ino` (RF20):** o botão "Exportar .ino" baixa o código como sketch do Arduino (`src/features/export/generateIno.ts`). Fica desabilitado com o código vazio ou com erro, para o arquivo não divergir do que foi escrito. O nome do arquivo é o do projeto sem acentos e espaços (`projeto.ino` enquanto não há projeto salvo). Modelo do arquivo: as definições das funções usadas, uma vez cada e na ordem do primeiro uso, um `setup()` vazio e as chamadas no `loop()`, na ordem do código:
+
+  ```cpp
+  // Gerado pelo Code to Blocks
+
+  void ParaFrente() {
+    digitalWrite(5, HIGH);
+    digitalWrite(6, HIGH);
+  }
+
+  void Pare() {
+    digitalWrite(5, LOW);
+  }
+
+  void setup() {
+  }
+
+  void loop() {
+    ParaFrente();
+    Pare();
+    ParaFrente();
+  }
+  ```
+
 - **Autenticação:** cadastro e login com e-mail/senha, login com Google (Google Identity Services), logout, contexto de sessão (`AuthContext`) com persistência do token, e rotas protegidas (`ProtectedRoute`/`PublicOnlyRoute`).
 - **API backend:** fornece o catálogo e oferece operações para autenticação e gerenciamento de projetos.
 

@@ -3,6 +3,7 @@ import { Outlet } from 'react-router-dom';
 import { SyncedBlocksPanel } from '../../features/blocks/SyncedBlocksPanel';
 import { useEditor } from '../../features/editor/EditorContext';
 import { EditorErrorBoundary } from '../../features/editor/EditorErrorBoundary';
+import { ExportInoButton } from '../../features/export/ExportInoButton';
 import { FunctionsPanel } from '../../features/functions/FunctionsPanel';
 import { LogoutButton } from '../../features/auth/LogoutButton';
 
@@ -18,7 +19,10 @@ export function AppLayout() {
     <main className="min-h-screen bg-gray-50 p-6 text-gray-900">
       <header className="flex items-center justify-between border-b border-gray-200 pb-4">
         <h1 className="text-2xl font-bold">Code to Blocks</h1>
-        <LogoutButton />
+        <div className="flex gap-3">
+          <ExportInoButton />
+          <LogoutButton />
+        </div>
       </header>
 
       {/* Colunas do protótipo (340 | editor | 480) só a partir de 1280px; abaixo
