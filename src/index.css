@@ -6,6 +6,7 @@
   --color-surface: #ffffff;
   --color-bg: #eef6ff;
   --color-primary: #1c6cb0;
+  --color-primary-hover: #186099;
   --color-danger-text: #b3261e;
   --color-soft-danger: #ffd9de;
   --color-sun: #f7ca1b;
@@ -125,20 +126,21 @@ body .zelos-renderer.code-to-blocks-theme .blocklyMainBackground {
   display: none;
 }
 
-/* Rastreabilidade bloco ↔ linha (RF15): o bloco ligado à linha do cursor ou
-   clicado ganha contorno color/primary com brilho, e a linha que originou o
-   bloco clicado ganha um fundo claro no editor. */
+/* Rastreabilidade bloco ↔ linha (RF14), como no protótipo (frame "S03 Realce"
+   e variante "Realçado" do componente "Bloco"): o bloco ligado à linha do
+   cursor ou clicado ganha contorno branco e brilho color/sun, mantendo a cor,
+   e a linha que originou o bloco clicado ganha fundo color/primary-hover. */
 body .zelos-renderer.code-to-blocks-theme .blocklyBlockCanvas .blocklyBlock {
   cursor: pointer;
 }
 
 body .zelos-renderer.code-to-blocks-theme .code-to-blocks-traced > .blocklyPath {
-  stroke: var(--color-primary);
-  stroke-width: 4px;
-  filter: drop-shadow(0 0 5px var(--color-primary));
+  stroke: var(--color-surface);
+  stroke-width: 2px;
+  filter: drop-shadow(0 0 8px rgb(247 202 27 / 90%));
 }
 
 .monaco-editor .view-overlays .code-to-blocks-traced-line {
-  background: rgb(143 199 255 / 22%);
-  box-shadow: inset 3px 0 0 var(--color-code-keyword);
+  background: var(--color-primary-hover);
+  border-radius: 4px;
 }
