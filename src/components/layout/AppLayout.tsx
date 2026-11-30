@@ -5,7 +5,9 @@ import { useEditor } from '../../features/editor/EditorContext';
 import { EditorErrorBoundary } from '../../features/editor/EditorErrorBoundary';
 import { FunctionsPanel } from '../../features/functions/FunctionsPanel';
 import { LogoutButton } from '../../features/auth/LogoutButton';
+import { useProject } from '../../features/projects/ProjectContext';
 import { ProjectName } from '../../features/projects/ProjectName';
+import { ProjectsButton } from '../../features/projects/ProjectsButton';
 import { SaveProjectButton } from '../../features/projects/SaveProjectButton';
 import { UnsavedChangesNotice } from '../../features/projects/UnsavedChangesNotice';
 
@@ -16,17 +18,24 @@ const CodeEditor = lazy(() =>
 
 export function AppLayout() {
   const { insertFunctionCall } = useEditor();
+  const { hasUnsavedChanges } = useProject();
 
   return (
     <main className="min-h-screen bg-gray-50 p-6 text-gray-900">
-      <header className="flex items-center justify-between gap-4 border-b border-gray-200 pb-4">
-        <div className="flex min-w-0 items-center gap-4">
+      {/* Uma linha só quando cabe (o nome do projeto termina em reticências);
+          em telas estreitas os botões descem para a linha de baixo. */}
+      <header
+        className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-200
+                   pb-4"
+      >
+        <div className="flex min-w-0 flex-[1_1_12rem] items-center gap-4">
           <h1 className="shrink-0 text-2xl font-bold">Code to Blocks</h1>
           <ProjectName />
         </div>
-        <div className="flex shrink-0 items-center gap-4">
+        <div className="flex flex-wrap items-center gap-4">
           <SaveProjectButton />
-          <LogoutButton />
+          <ProjectsButton />
+          <LogoutButton hasUnsavedChanges={hasUnsavedChanges} />
         </div>
       </header>
       <UnsavedChangesNotice />

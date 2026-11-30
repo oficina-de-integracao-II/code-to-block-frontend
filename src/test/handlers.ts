@@ -122,6 +122,15 @@ export const handlers = [
     );
   }),
 
+  // Sem projetos guardados; os testes registram a lista que precisam.
+  http.get('http://localhost:3000/projects', ({ request }) => {
+    const params = new URL(request.url).searchParams;
+    const page = Number(params.get('page'));
+    const limit = Number(params.get('limit'));
+
+    return HttpResponse.json({ items: [], page, limit, total: 0 });
+  }),
+
   http.put('http://localhost:3000/projects/:id', async ({ params, request }) => {
     const body = (await request.json()) as Record<string, unknown>;
 

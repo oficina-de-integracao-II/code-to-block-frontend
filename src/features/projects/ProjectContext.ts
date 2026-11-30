@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import type { Project } from './projectsApi';
 
 /** Projeto aberto na área de trabalho. */
 export type CurrentProject = {
@@ -17,6 +18,10 @@ export type ProjectContextValue = {
    * tentar de novo não resolve, falha com um `SaveProjectError`.
    */
   saveProject: (nome: string) => Promise<void>;
+  /** Abre um projeto guardado: o código vai para o editor e os blocos se refazem. */
+  openProject: (project: Project) => void;
+  /** Desliga o projeto apagado: o próximo salvamento cria um projeto novo. */
+  forgetProject: (id: number) => void;
 };
 
 /** Falha ao guardar com uma mensagem própria para o usuário. */

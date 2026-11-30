@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { useCallback, useRef, useState } from 'react';
 import { Toast, type ToastType } from '../../components/ui/Toast';
+import { ToolbarButton } from '../../components/ui/ToolbarButton';
 import { SaveProjectError, useProject } from './ProjectContext';
 import { SaveProjectDialog } from './SaveProjectDialog';
 
@@ -53,16 +54,12 @@ export function SaveProjectButton() {
 
   return (
     <>
-      <button
-        type="button"
+      <ToolbarButton
         disabled={isSaving}
         onClick={() => (project ? save(project.nome) : setIsDialogOpen(true))}
-        className="h-10 rounded-16 border-[3px] border-ink bg-surface px-6 font-heading text-lg
-          font-bold text-ink shadow-[0px_4px_0px_0px_#1f2945]
-          disabled:cursor-not-allowed disabled:opacity-60"
       >
         {isSaving && !isDialogOpen ? 'Guardando…' : 'Guardar'}
-      </button>
+      </ToolbarButton>
 
       {isDialogOpen && (
         <SaveProjectDialog isSaving={isSaving} onSave={save} onClose={closeDialog} />

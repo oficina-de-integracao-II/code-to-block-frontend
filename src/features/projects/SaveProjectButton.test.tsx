@@ -9,6 +9,7 @@ import { EditorProvider } from '../editor/EditorProvider';
 import { FunctionsContext, type FunctionsContextValue } from '../functions/FunctionsContext';
 import type { FunctionSummary } from '../functions/functionsApi';
 import { useProject } from './ProjectContext';
+import type { Project } from './projectsApi';
 import { ProjectName } from './ProjectName';
 import { ProjectProvider } from './ProjectProvider';
 import { SaveProjectButton } from './SaveProjectButton';
@@ -36,6 +37,26 @@ const catalog: FunctionsContextValue = {
 
 const UNSAVED = 'Você mudou coisas e ainda não guardou.';
 
+const otherProject: Project = {
+  id: 9,
+  nome: 'Outro robô',
+  codigoFonte: 'Pare();',
+  estadoBlocos: {},
+  criadoEm: '2026-11-30T10:00:00.000Z',
+  atualizadoEm: '2026-11-30T10:00:00.000Z',
+};
+
+/** Abre outro projeto, como pela lista de "Projetos". */
+function OpenOtherProject() {
+  const { openProject } = useProject();
+
+  return (
+    <button type="button" onClick={() => openProject(otherProject)}>
+      Abrir outro
+    </button>
+  );
+}
+
 /** Barra superior e editor, como na área de trabalho. */
 function renderWorkspace(functionsContext = catalog) {
   render(
@@ -45,6 +66,7 @@ function renderWorkspace(functionsContext = catalog) {
           <ProjectName />
           <SaveProjectButton />
           <UnsavedChangesNotice />
+          <OpenOtherProject />
           <CodeEditor />
         </ProjectProvider>
       </EditorProvider>
@@ -288,6 +310,44 @@ describe('SaveProjectButton', () => {
     expect(within(dialog).getByRole('button', { name: 'Fechar' })).toBeDisabled();
     await user.keyboard('{Escape}');
     expect(dialog).toBeInTheDocument();
+  });
+
+  it('a resposta de um salvamento lento não toma o lugar do projeto aberto depois', async () => {
+    const requests = trackProjectRequests();
+    const { user, editor } = renderWorkspace();
+    await user.type(editor, 'Andar();');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    await user.type(screen.getByLabelText('Nome do projeto'), 'Meu robô');
+    await user.keyboard('{Enter}');
+    await screen.findByText('Pronto! Projeto guardado.');
+    let respond!: () => void;
+    server.use(
+      http.put(
+        `${API}/projects/:id`,
+        async () => {
+          await new Promise<void>((resolve) => (respond = resolve));
+          return HttpResponse.json({ id: 1, nome: 'Meu robô' });
+        },
+        { once: true },
+      ),
+    );
+
+    // Guarda com a rede lenta e, enquanto isso, abre outro projeto.
+    await user.type(editor, 'Andar();');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    await user.click(screen.getByRole('button', { name: 'Abrir outro' }));
+    await act(async () => respond());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Guardar' })).toBeEnabled());
+
+    expect(screen.getByText('Outro robô')).toBeInTheDocument();
+    expect(screen.queryByText(UNSAVED)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(requests).toHaveLength(3));
+    expect(requests[2]).toMatchObject({
+      method: 'PUT',
+      path: '/projects/9',
+      body: { codigoFonte: 'Pare();' },
+    });
   });
 
   it('cancelar fecha o diálogo sem guardar', async () => {
