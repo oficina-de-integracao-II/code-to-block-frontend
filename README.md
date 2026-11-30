@@ -185,7 +185,7 @@ Antes do primeiro `test:e2e`, instale os navegadores do Playwright:
 npx playwright install chromium firefox
 ```
 
-O `test:e2e:backend` precisa do backend no ar em `http://localhost:3000`, com o seed do catálogo e `CORS_ORIGIN=http://127.0.0.1:5173` (o endereço que o Playwright usa).
+O `test:e2e:backend` precisa do backend no ar em `http://localhost:3000`, com o seed do catálogo e `CORS_ORIGIN=http://127.0.0.1:5174` (o endereço que o Playwright usa; veja o README do backend).
 
 ## Estratégia de Testes
 
@@ -244,7 +244,7 @@ O GitHub Actions executa:
 4. Cobertura com o mínimo exigido (`npm run test:cov`), com o resumo na página da execução e o relatório HTML como artefato.
 5. Build da aplicação.
 6. Testes E2E (`npm run test:e2e`) em Chromium e Firefox, incluindo o de desempenho.
-7. Smoke E2E contra o backend real, em um job separado (`e2e-backend`): faz o checkout do backend (`develop`), sobe o Postgres pelo `docker-compose.yml` dele, aplica as migrations e o seed, inicia a API e roda `npm run test:e2e:backend`. Se falhar, o log do backend vai junto com o relatório do Playwright.
+7. Smoke E2E contra o backend real, em um job separado (`e2e-backend`): faz o checkout do backend na mesma branch de destino do PR (`develop` ou `main`), sobe o Postgres pelo `docker-compose.yml` dele, aplica as migrations e o seed, inicia a API e roda `npm run test:e2e:backend`. Se falhar, o log do backend vai junto com o relatório do Playwright.
 
 ## Cronograma
 

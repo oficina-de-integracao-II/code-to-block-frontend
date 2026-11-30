@@ -1,21 +1,16 @@
-import axios from 'axios';
-import { useCallback, useRef, useState } from 'react';
-import { Toast, type ToastType } from '../../components/ui/Toast';
+import { useCallback, useState } from 'react';
+import { useToast } from '../../components/ui/ToastContext';
 import { ToolbarButton } from '../../components/ui/ToolbarButton';
+import { apiErrorMessage } from '../../services/apiErrors';
 import { SaveProjectError, useProject } from './ProjectContext';
 import { SaveProjectDialog } from './SaveProjectDialog';
 
-type Feedback = { id: number; type: ToastType; message: string };
-
 function saveErrorMessage(error: unknown) {
+  // O provedor já explica o que não se resolve tentando de novo: limite de
+  // tamanho, catálogo sem carregar ou projeto apagado.
   if (error instanceof SaveProjectError) return error.message;
 
-  // Sem resposta do servidor: texto do toast de erro do protótipo.
-  if (axios.isAxiosError(error) && !error.response) {
-    return 'Perdi a conexão. Vamos tentar de novo?';
-  }
-
-  return 'Não deu para guardar o projeto. Tente de novo.';
+  return apiErrorMessage(error, 'Não deu para guardar o projeto. Tente de novo.');
 }
 
 /**
@@ -26,16 +21,8 @@ export function SaveProjectButton() {
   const { project, saveProject } = useProject();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [feedback, setFeedback] = useState<Feedback | null>(null);
-  // Um aviso novo, mesmo com o mesmo texto, recomeça a contagem do toast.
-  const feedbackId = useRef(0);
-  const dismissFeedback = useCallback(() => setFeedback(null), []);
+  const { showToast } = useToast();
   const closeDialog = useCallback(() => setIsDialogOpen(false), []);
-
-  function showFeedback(type: ToastType, message: string) {
-    feedbackId.current += 1;
-    setFeedback({ id: feedbackId.current, type, message });
-  }
 
   async function save(nome: string) {
     setIsSaving(true);
@@ -43,10 +30,10 @@ export function SaveProjectButton() {
     try {
       await saveProject(nome);
       setIsDialogOpen(false);
-      showFeedback('sucesso', 'Pronto! Projeto guardado.');
+      showToast('sucesso', 'Pronto! Projeto guardado.');
     } catch (error) {
       // O diálogo continua aberto, com o nome digitado, para tentar de novo.
-      showFeedback('erro', saveErrorMessage(error));
+      showToast('erro', saveErrorMessage(error));
     } finally {
       setIsSaving(false);
     }
@@ -63,15 +50,6 @@ export function SaveProjectButton() {
 
       {isDialogOpen && (
         <SaveProjectDialog isSaving={isSaving} onSave={save} onClose={closeDialog} />
-      )}
-
-      {feedback && (
-        <Toast
-          key={feedback.id}
-          type={feedback.type}
-          message={feedback.message}
-          onDismiss={dismissFeedback}
-        />
       )}
     </>
   );

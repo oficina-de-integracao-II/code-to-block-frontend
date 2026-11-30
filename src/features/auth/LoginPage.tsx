@@ -22,6 +22,7 @@ export function LoginPage() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [googleError, setGoogleError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -46,6 +47,7 @@ export function LoginPage() {
   const handleGoogleSuccess = useCallback(
     async (idToken: string) => {
       setGoogleError(null);
+      setIsGoogleSubmitting(true);
 
       try {
         const { data } = await loginWithGoogle(idToken);
@@ -55,6 +57,8 @@ export function LoginPage() {
         setGoogleError(
           'Não deu para entrar com o Google. Tente de novo ou use e-mail e senha.',
         );
+      } finally {
+        setIsGoogleSubmitting(false);
       }
     },
     [login, navigate],
@@ -111,6 +115,13 @@ export function LoginPage() {
           onSuccess={handleGoogleSuccess}
           onError={handleGoogleError}
         />
+
+        {/* O botão do Google é desenhado pelo próprio Google: o aviso fica abaixo dele. */}
+        {isGoogleSubmitting && (
+          <p role="status" className="text-sm text-ink-muted">
+            Entrando com o Google…
+          </p>
+        )}
 
         {googleError && (
           <p role="alert" className="text-[13px] text-warn-text">

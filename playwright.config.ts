@@ -12,11 +12,32 @@ const VIEWPORTS = {
   1280: { width: 1280, height: 720 },
 };
 
+/**
+ * Endereço do app nos testes: uma porta só deles, para não reaproveitar um
+ * `npm run dev` aberto na 5173, que teria as variáveis do `.env` e não as dos testes.
+ */
+const E2E_URL = 'http://127.0.0.1:5174';
+
+/** Teste de desempenho do RNF01, que roda num projeto só dele. */
+const PERFORMANCE_TEST = /render-performance/;
+
+/** Um projeto por navegador e tamanho de tela: `chromium-1920`, `firefox-1280`... */
+const BROWSER_PROJECTS = Object.entries(BROWSERS).flatMap(([browser, device]) =>
+  Object.entries(VIEWPORTS).map(([size, viewport]) => ({
+    name: `${browser}-${size}`,
+    use: { ...device, viewport },
+    testIgnore: PERFORMANCE_TEST,
+  })),
+);
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,
+  // No CI, um teste que só passa na repetição reprova o job: a suíte precisa ser
+  // estável. As repetições continuam, para o relatório mostrar o que oscilou.
+  failOnFlakyTests: Boolean(process.env.CI),
   reporter: [
     ['list'],
     ['html', { outputFolder: 'playwright-report', open: 'never' }],
@@ -24,30 +45,29 @@ export default defineConfig({
   outputDir: 'test-results',
 
   use: {
-    baseURL: 'http://127.0.0.1:5173',
+    baseURL: E2E_URL,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
 
-  // Um projeto por navegador e tamanho de tela: `chromium-1920`, `firefox-1280`...
-  projects: Object.entries(BROWSERS).flatMap(([browser, device]) =>
-    Object.entries(VIEWPORTS).map(([size, viewport]) => {
-      const name = `${browser}-${size}`;
-
-      return {
-        name,
-        use: { ...device, viewport },
-        // O RNF01 é medido uma vez só, onde era antes (Chromium em 1280x720):
-        // repetir a medição em paralelo só dividiria a máquina.
-        testIgnore: name === 'chromium-1280' ? [] : /render-performance/,
-      };
-    }),
-  ),
+  projects: [
+    ...BROWSER_PROJECTS,
+    {
+      // O RNF01 é medido no Chromium em 1280x720 e sozinho na máquina: o projeto
+      // só começa quando os outros terminam. Em paralelo com eles, a disputa pela
+      // máquina mudaria o tempo sem o app ter piorado.
+      name: 'desempenho',
+      use: { ...BROWSERS.chromium, viewport: VIEWPORTS[1280] },
+      testMatch: PERFORMANCE_TEST,
+      dependencies: BROWSER_PROJECTS.map(({ name }) => name),
+    },
+  ],
 
   webServer: {
-    command: 'npm run dev -- --host 127.0.0.1',
-    url: 'http://127.0.0.1:5173',
-    reuseExistingServer: !process.env.CI,
+    command: 'npm run dev -- --host 127.0.0.1 --port 5174 --strictPort',
+    url: E2E_URL,
+    // Sempre um servidor novo, com as variáveis abaixo.
+    reuseExistingServer: false,
     timeout: 30_000,
     // O `.env` não vai para o repositório: sem isto, no CI o app chamaria a API
     // no próprio endereço do Vite, e não no que os testes simulam. O client ID do

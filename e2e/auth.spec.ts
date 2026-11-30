@@ -60,6 +60,8 @@ test('login com e-mail e senha, e sair volta para o login', async ({ page }) => 
   await page.getByRole('button', { name: 'Sair' }).click();
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole('heading', { name: 'Entrar' })).toBeVisible();
+  // A sessão local é limpa mesmo se a chamada falhar: o teste confere que ela foi feita.
+  await expect.poll(() => Object.keys(requests)).toContain('/auth/logout');
 });
 
 test('login com o Google (stub) leva à área de trabalho', async ({ page }) => {

@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { server } from '../../test/server';
@@ -122,6 +122,18 @@ describe('LoginPage', () => {
     expect(
       await screen.findByRole('heading', { name: 'App' }),
     ).toBeInTheDocument();
+  });
+
+  it('mostra que está entrando enquanto o backend valida o token do Google', async () => {
+    vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'client-id-teste');
+    server.use(http.post('http://localhost:3000/auth/google', () => delay('infinite')));
+    const google = mockGoogleSdk();
+    renderLoginPage();
+
+    await waitFor(() => expect(window.google!.accounts.id.initialize).toHaveBeenCalled());
+    google.triggerCredential('id-token-valido');
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Entrando com o Google…');
   });
 
   it('exibe mensagem de erro quando o login com Google falha, sem quebrar a tela', async () => {

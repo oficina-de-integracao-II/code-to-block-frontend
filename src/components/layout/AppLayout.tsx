@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react';
+import { AdminLink } from '../../features/admin/AdminLink';
 import { SyncedBlocksPanel } from '../../features/blocks/SyncedBlocksPanel';
 import { useEditor } from '../../features/editor/EditorContext';
 import { EditorErrorBoundary } from '../../features/editor/EditorErrorBoundary';
@@ -36,6 +37,7 @@ export function AppLayout() {
           <SaveProjectButton />
           <ProjectsButton />
           <ExportInoButton />
+          <AdminLink />
           <LogoutButton hasUnsavedChanges={hasUnsavedChanges} />
         </div>
       </header>

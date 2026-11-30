@@ -37,11 +37,18 @@ test('cadastro, catálogo, blocos e projeto com o backend real', async ({ page }
   // Depois de recarregar, o projeto vem do banco.
   await page.reload();
   await expect(blocks).toHaveCount(0);
+  // O Monaco volta a ser carregado sob demanda: espera o editor antes de abrir o
+  // projeto. No servidor de desenvolvimento, com vários navegadores em paralelo,
+  // isso pode passar dos 5 s padrão de uma asserção.
+  await expect(editor).toBeVisible({ timeout: 15_000 });
   await page.getByRole('button', { name: 'Projetos' }).click();
-  await page
-    .getByRole('dialog', { name: 'Meus projetos' })
-    .getByRole('button', { name: 'Abrir "Smoke"' })
-    .click();
+  const dialog = page.getByRole('dialog', { name: 'Meus projetos' });
+  // A miniatura do cartão vem do `estadoBlocos` guardado, e não do código: confere
+  // que o estado dos blocos também foi salvo no banco.
+  const card = dialog.getByRole('listitem').filter({ hasText: 'Smoke' });
+  await expect(card).toContainText('Andar();');
+  await expect(card).toContainText('Pare();');
+  await card.getByRole('button', { name: 'Abrir "Smoke"' }).click();
 
   await expect(editor).toContainText('Andar();');
   await expect(editor).toContainText('Pare();');

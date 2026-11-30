@@ -103,7 +103,8 @@ jobs:
     env:
       DATABASE_URL: postgresql://user:password@localhost:5432/arduino_blocks
       JWT_SECRET: e2e-smoke-secret
-      CORS_ORIGIN: http://127.0.0.1:5173
+      # Endereço do app nos testes E2E (`playwright.config.ts`).
+      CORS_ORIGIN: http://127.0.0.1:5174
       PORT: 3000
 
     steps:
@@ -114,7 +115,9 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: oficina-de-integracao-II/code-to-block-backend
-          ref: develop
+          # A mesma branch de destino do PR: um PR para a `develop` testa contra a
+          # `develop` do backend, e um PR de release para a `main`, contra a `main`.
+          ref: ${{ github.base_ref }}
           path: backend
 
       - name: Set up Node.js

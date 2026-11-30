@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { ToastProvider } from '../ui/ToastProvider';
 import { describe, expect, it } from 'vitest';
 import { AuthProvider } from '../../features/auth/AuthProvider';
 import { EditorProvider } from '../../features/editor/EditorProvider';
@@ -12,13 +13,15 @@ describe('AppLayout', () => {
     render(
       <MemoryRouter>
         <AuthProvider>
-          <FunctionsProvider>
-            <EditorProvider>
-              <ProjectProvider>
-                <AppLayout />
-              </ProjectProvider>
-            </EditorProvider>
-          </FunctionsProvider>
+          <ToastProvider>
+            <FunctionsProvider>
+              <EditorProvider>
+                <ProjectProvider>
+                  <AppLayout />
+                </ProjectProvider>
+              </EditorProvider>
+            </FunctionsProvider>
+          </ToastProvider>
         </AuthProvider>
       </MemoryRouter>,
     );
