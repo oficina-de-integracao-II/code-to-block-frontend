@@ -29,5 +29,8 @@ export default defineConfig({
     url: 'http://127.0.0.1:5173',
     reuseExistingServer: !process.env.CI,
     timeout: 30_000,
+    // O `.env` não vai para o repositório: sem isto, no CI o app chamaria a API
+    // no próprio endereço do Vite, e não no que os testes simulam.
+    env: { VITE_API_URL: 'http://localhost:3000' },
   },
 });
