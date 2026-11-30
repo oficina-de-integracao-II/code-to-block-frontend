@@ -72,3 +72,80 @@ jobs:
             test-results/
           retention-days: 7
           if-no-files-found: ignore
+
+  e2e-backend:
+    name: E2E smoke (real backend)
+    runs-on: ubuntu-latest
+    # O backend roda com o banco do próprio docker-compose.yml e o seed do catálogo.
+    env:
+      DATABASE_URL: postgresql://user:password@localhost:5432/arduino_blocks
+      JWT_SECRET: e2e-smoke-secret
+      # Endereço do app nos testes E2E (`playwright.config.ts`).
+      CORS_ORIGIN: http://127.0.0.1:5174
+      PORT: 3000
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Checkout backend
+        uses: actions/checkout@v4
+        with:
+          repository: oficina-de-integracao-II/code-to-block-backend
+          # A mesma branch de destino do PR: um PR para a `develop` testa contra a
+          # `develop` do backend, e um PR de release para a `main`, contra a `main`.
+          ref: ${{ github.base_ref }}
+          path: backend
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            backend/package-lock.json
+
+      - name: Start database (backend docker-compose)
+        working-directory: backend
+        run: docker compose up -d --wait db
+
+      - name: Install, migrate, seed and build backend
+        working-directory: backend
+        run: |
+          npm ci
+          npx prisma migrate deploy
+          npx prisma db seed
+          npm run build
+
+      - name: Start backend
+        working-directory: backend
+        run: |
+          node dist/main > backend.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            curl -sf http://localhost:3000/health > /dev/null && exit 0
+            sleep 1
+          done
+          cat backend.log
+          exit 1
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run E2E smoke against the backend
+        run: npm run test:e2e:backend
+
+      - name: Upload smoke reports and backend log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-backend-failure-artifacts
+          path: |
+            playwright-report/
+            test-results/
+            backend/backend.log
+          retention-days: 7
+          if-no-files-found: ignore
