@@ -14,7 +14,8 @@ export type ProjectContextValue = {
   hasUnsavedChanges: boolean;
   /**
    * Guarda o código e os blocos com o nome informado: cria o projeto na
-   * primeira vez (`POST`) e atualiza o mesmo projeto depois (`PUT`).
+   * primeira vez (`POST`) e atualiza o mesmo projeto depois (`PUT`). Quando
+   * tentar de novo não resolve, falha com um `SaveProjectError`.
    */
   saveProject: (nome: string) => Promise<void>;
   /** Abre um projeto guardado: o código vai para o editor e os blocos se refazem. */
@@ -22,6 +23,9 @@ export type ProjectContextValue = {
   /** Desliga o projeto apagado: o próximo salvamento cria um projeto novo. */
   forgetProject: (id: number) => void;
 };
+
+/** Falha ao guardar com uma mensagem própria para o usuário. */
+export class SaveProjectError extends Error {}
 
 export const ProjectContext = createContext<ProjectContextValue | undefined>(undefined);
 
