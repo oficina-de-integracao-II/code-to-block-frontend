@@ -21,6 +21,9 @@ export function BlocksThumbnail({ state, functions }: BlocksThumbnailProps) {
     .flatMap((block) => byType.get(block.type) ?? [])
     .slice(0, MAX_BLOCKS);
 
+  // Sem blocos, não ocupa espaço: no cartão empilhado do celular sobraria uma linha vazia.
+  if (!blocks.length) return null;
+
   return (
     <div aria-hidden="true" className="flex shrink-0 items-center gap-1.5">
       {blocks.map((fn, index) => (

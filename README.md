@@ -24,10 +24,11 @@ A arquitetura planejada para a aplicação é composta por:
 
 - **Editor de código:** recebe as chamadas de funções escritas pelo usuário, sugere as funções do catálogo enquanto ele digita (fora de comentários) e sublinha os erros apontados pelo parser, com a mensagem ao passar o mouse.
 - **Parser/interpretador:** identifica as funções conhecidas no código, no próprio frontend.
-- **Renderizador de blocos:** representa visualmente as chamadas reconhecidas em um painel Blockly somente leitura (sem toolbox e sem mover, editar ou excluir blocos), com um bloco por chamada, na ordem do código, empilhados verticalmente e com rolagem. O painel acompanha o editor com um debounce de 300 ms (RNF01: até 1 segundo); comandos com erro ficam de fora e são sublinhados no editor, sem remover os blocos válidos. Bloco e linha ficam ligados (RF14): clicar num bloco destaca a linha de origem no editor, e a linha do cursor destaca os blocos dela; o destaque sai ao clicar fora ou ao deixar o editor. Como o Blockly ignora o ponteiro nos blocos em somente leitura, o clique é lido direto do SVG. Os tipos de bloco vêm da `blocoDefinicao` de cada função do catálogo.
+- **Renderizador de blocos:** representa visualmente as chamadas reconhecidas em um painel Blockly somente leitura (sem toolbox e sem mover, editar ou excluir blocos), com um bloco por chamada, na ordem do código, empilhados verticalmente e com rolagem; um bloco mais largo que o painel (nome de função longo) rola para o lado, e cada barra de rolagem só aparece quando precisa. O painel acompanha o editor com um debounce de 300 ms (RNF01: até 1 segundo); comandos com erro ficam de fora e são sublinhados no editor, sem remover os blocos válidos. Bloco e linha ficam ligados (RF14): clicar num bloco destaca a linha de origem no editor, e a linha do cursor destaca os blocos dela; o destaque sai ao clicar fora ou ao deixar o editor. Como o Blockly ignora o ponteiro nos blocos em somente leitura, o clique é lido direto do SVG. Os tipos de bloco vêm da `blocoDefinicao` de cada função do catálogo.
 - **Painel de funções:** apresenta o catálogo de funções disponibilizado pelo backend.
 - **Projetos (`features/projects`):** o botão "Guardar" da barra superior salva o código e o estado dos blocos (RF17). Na primeira vez, um diálogo pede o nome e cria o projeto (`POST /projects`); depois, "Guardar" atualiza o mesmo projeto (`PUT /projects/{id}`). Um ponto ao lado do nome e uma faixa avisam sobre alterações não salvas, e um toast confirma o salvamento ou mostra o erro. Antes de enviar, o salvamento espera o catálogo de funções (sem ele o projeto iria sem os blocos) e confere os limites do backend: 10.000 caracteres de código e 50.000 de blocos (JSON). Se o projeto aberto tiver sido apagado, o aviso explica, e o próximo "Guardar" cria um projeto novo com o código atual. O botão "Projetos" lista os projetos do usuário em páginas (`GET /projects`), com uma miniatura dos blocos; abrir um projeto preenche o editor e os blocos se refazem a partir do código (RF18), e apagar pede confirmação (`DELETE /projects/{id}`). Abrir outro projeto ou sair (logout) com alterações não salvas pede para descartá-las, e fechar ou recarregar a aba nesse estado mostra o aviso do navegador. Enquanto guarda ou apaga, o diálogo não fecha, e a resposta de um salvamento que chega depois de abrir outro projeto é ignorada.
 - **Administração de funções (`features/admin`, rota `/admin`):** só para o perfil ADMIN (RF19), pelo botão "Administração" da área de trabalho. Lista o catálogo e permite criar, editar e apagar funções (`POST /functions`, `PUT` e `DELETE /functions/{id}`), com pré-visualização do bloco desenhada como no painel. Os erros de validação do backend aparecem nos campos correspondentes, e a falta de permissão (403) tem uma mensagem própria. Depois de cada mudança o catálogo é recarregado. Enquanto uma função é salva, a lista fica travada, e enquanto é apagada, a confirmação não fecha; apagar uma função que já não existe (404) conta como apagada.
+- **Telas e navegadores (RNF02, RNF05):** o foco é o desktop. A partir de 1280px a área de trabalho mostra as três colunas lado a lado, com o editor sempre a mais larga: 340 | editor | 480 (medidas do protótipo) a partir de 1536px, e 280 | editor | 360 entre 1280 e 1535px. Entre 1024 e 1279px os blocos ficam abaixo do editor, e no celular as colunas se empilham. Os navegadores suportados são Chromium (Chrome e Edge) e Firefox.
 - **Exportação `.ino` (RF20):** o botão "Exportar .ino" baixa o código como sketch do Arduino (`src/features/export/generateIno.ts`). Fica desabilitado com o código vazio ou com erro, para o arquivo não divergir do que foi escrito. O nome do arquivo é o do projeto sem acentos e espaços (`projeto.ino` enquanto não há projeto salvo). Modelo do arquivo: as definições das funções usadas, uma vez cada e na ordem do primeiro uso, um `setup()` que configura como saída os pinos dos motores (5 e 6, fixos no robô; constante `MOTOR_PINS`) e as chamadas no `loop()`, na ordem do código:
 
   ```cpp
@@ -171,6 +172,10 @@ npm run test:watch
 
 # Executar os testes e gerar relatório de cobertura
 npm run test:cov
+
+# Executar os testes E2E (na primeira vez, instale os navegadores)
+npx playwright install chromium firefox
+npm run test:e2e
 ```
 
 ### Validar o projeto
@@ -189,8 +194,8 @@ A infraestrutura de testes utiliza Vitest, React Testing Library e MSW.
 - **Unitários:** funções isoladas, como o parser e o mapeamento de funções para blocos.
 - **Componentes:** comportamento e renderização de componentes React.
 - **Integração com API:** chamadas HTTP utilizando MSW para simular as respostas do backend.
-- **E2E:** fluxos completos no navegador com Playwright (`e2e/`), com a API simulada por `page.route` para rodar sem o backend.
-- **Desempenho:** `e2e/render-performance.spec.ts` comprova o RNF01 no Chromium: 100 chamadas viram blocos em menos de 1 segundo depois da digitação. O tempo medido aparece no log da execução e no relatório do Playwright. O teste roda sem repetições: passar do limite uma vez já falha o teste e o CI.
+- **E2E:** fluxos completos no navegador com Playwright (`e2e/`), com a API simulada por `page.route` para rodar sem o backend. Cada teste roda em Chromium e Firefox, nos tamanhos 1920x1080 (protótipo) e 1280x720 (o menor com as três colunas): projetos `chromium-1920`, `chromium-1280`, `firefox-1920` e `firefox-1280`. O Edge usa o Chromium, então é coberto por ele. `e2e/layout.spec.ts` confere as colunas lado a lado, com o editor como a mais larga, que a página não rola para o lado e que um bloco mais largo que o painel rola até o fim.
+- **Desempenho:** `e2e/render-performance.spec.ts` comprova o RNF01 no Chromium em 1280x720, no projeto `desempenho`, que só começa quando os outros terminam: a medição roda sozinha na máquina, sem disputar com os demais testes. 100 chamadas viram blocos em menos de 1 segundo depois da digitação. O tempo medido aparece no log da execução e no relatório do Playwright. O teste roda sem repetições: passar do limite uma vez já falha o teste e o CI.
 
 Os testes devem ficar próximos dos módulos correspondentes ou em arquivos `.test.ts` e `.test.tsx`, seguindo o padrão adotado pelo projeto.
 
@@ -220,7 +225,7 @@ O GitHub Actions executa:
 2. Lint.
 3. Testes automatizados.
 4. Build da aplicação.
-5. Testes E2E (`npm run test:e2e`), incluindo o de desempenho.
+5. Testes E2E (`npm run test:e2e`) em Chromium e Firefox, incluindo o de desempenho.
 
 A execução com cobertura também deve ser validada no CI conforme a configuração da tarefa de infraestrutura.
 

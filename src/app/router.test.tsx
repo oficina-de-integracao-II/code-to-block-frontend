@@ -13,7 +13,7 @@ describe('AppRouter', () => {
 
     render(<AppRouter />);
 
-    expect(screen.getByText('Bem-vindo ao editor!')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Editor' })).toBeInTheDocument();
   });
 
   it('o aviso da área de trabalho não continua na tela de login depois de sair', async () => {

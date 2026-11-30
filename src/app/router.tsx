@@ -12,10 +12,6 @@ import { EditorProvider } from '../features/editor/EditorProvider';
 import { FunctionsProvider } from '../features/functions/FunctionsProvider';
 import { ProjectProvider } from '../features/projects/ProjectProvider';
 
-function WorkspacePage() {
-  return <p>Bem-vindo ao editor!</p>;
-}
-
 export function AppRouter() {
   return (
     <BrowserRouter>
@@ -54,9 +50,7 @@ export function AppRouter() {
                 </ToastProvider>
               </ProtectedRoute>
             }
-          >
-            <Route index element={<WorkspacePage />} />
-          </Route>
+          />
           <Route
             path="/admin"
             element={

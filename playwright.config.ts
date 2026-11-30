@@ -1,5 +1,29 @@
 import { defineConfig, devices } from '@playwright/test';
 
+/** Navegadores suportados. O Edge usa o Chromium, então é coberto por ele. */
+const BROWSERS = {
+  chromium: devices['Desktop Chrome'],
+  firefox: devices['Desktop Firefox'],
+};
+
+/** O tamanho do protótipo e o menor em que o layout precisa funcionar. */
+const VIEWPORTS = {
+  1920: { width: 1920, height: 1080 },
+  1280: { width: 1280, height: 720 },
+};
+
+/** Teste de desempenho do RNF01, que roda num projeto só dele. */
+const PERFORMANCE_TEST = /render-performance/;
+
+/** Um projeto por navegador e tamanho de tela: `chromium-1920`, `firefox-1280`... */
+const BROWSER_PROJECTS = Object.entries(BROWSERS).flatMap(([browser, device]) =>
+  Object.entries(VIEWPORTS).map(([size, viewport]) => ({
+    name: `${browser}-${size}`,
+    use: { ...device, viewport },
+    testIgnore: PERFORMANCE_TEST,
+  })),
+);
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
@@ -18,9 +42,15 @@ export default defineConfig({
   },
 
   projects: [
+    ...BROWSER_PROJECTS,
     {
-      name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      // O RNF01 é medido no Chromium em 1280x720 e sozinho na máquina: o projeto
+      // só começa quando os outros terminam. Em paralelo com eles, a disputa pela
+      // máquina mudaria o tempo sem o app ter piorado.
+      name: 'desempenho',
+      use: { ...BROWSERS.chromium, viewport: VIEWPORTS[1280] },
+      testMatch: PERFORMANCE_TEST,
+      dependencies: BROWSER_PROJECTS.map(({ name }) => name),
     },
   ],
 
