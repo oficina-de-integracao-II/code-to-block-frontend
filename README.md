@@ -174,6 +174,10 @@ npm run test:cov
 # Executar os testes E2E (na primeira vez, instale os navegadores)
 npx playwright install chromium firefox
 npm run test:e2e
+
+# Smoke E2E contra o backend real, que precisa estar no ar em http://localhost:3000,
+# com o seed do catálogo e CORS_ORIGIN=http://127.0.0.1:5173 (ver o README do backend)
+npm run test:e2e:backend
 ```
 
 ### Validar o projeto
@@ -193,6 +197,14 @@ A infraestrutura de testes utiliza Vitest, React Testing Library e MSW.
 - **Componentes:** comportamento e renderização de componentes React.
 - **Integração com API:** chamadas HTTP utilizando MSW para simular as respostas do backend.
 - **E2E:** fluxos completos no navegador com Playwright (`e2e/`), com a API simulada por `page.route` para rodar sem o backend. Cada teste roda em Chromium e Firefox, nos tamanhos 1920x1080 (protótipo) e 1280x720 (o menor com as três colunas): projetos `chromium-1920`, `chromium-1280`, `firefox-1920` e `firefox-1280`. O Edge usa o Chromium, então é coberto por ele. `e2e/layout.spec.ts` confere as colunas lado a lado, com o editor como a mais larga, e que a página não rola para o lado.
+- **Fluxos principais (E2E):** cada fluxo crítico tem seu arquivo em `e2e/`. São eles:
+  - `auth.spec.ts`: cadastro, login com e-mail e senha, logout e login com o Google.
+  - `editor-blocks.spec.ts`: escrever o código e ver os blocos.
+  - `projects.spec.ts`: guardar e carregar o projeto.
+  - `export-ino.spec.ts`: exportar o `.ino`.
+
+  O login com o Google usa um stub (`e2e/googleStub.ts`): o `page.route` troca o script do Google Identity Services por um botão que devolve uma credencial de teste, e o `VITE_GOOGLE_CLIENT_ID` do servidor de teste é falso. Toda spec que passa pela tela de login usa esse stub; sem ele, o app baixaria o script de verdade, e o teste passaria a depender da rede e do Google.
+- **Smoke contra o backend real:** `e2e/backend.smoke.ts` roda o fluxo principal sem API simulada: cadastro, catálogo do seed, blocos e projeto guardado e reaberto do banco. Roda com `npm run test:e2e:backend` (`playwright.backend.config.ts`). Os arquivos `*.smoke.ts` ficam fora da suíte principal, que só roda `*.spec.ts`. Cada execução cadastra um e-mail novo, para poder repetir no mesmo banco.
 - **Desempenho:** `e2e/render-performance.spec.ts` comprova o RNF01 no Chromium em 1280x720 (só no projeto `chromium-1280`): 100 chamadas viram blocos em menos de 1 segundo depois da digitação. O tempo medido aparece no log da execução e no relatório do Playwright. O teste roda sem repetições: passar do limite uma vez já falha o teste e o CI.
 
 Os testes devem ficar próximos dos módulos correspondentes ou em arquivos `.test.ts` e `.test.tsx`, seguindo o padrão adotado pelo projeto.
@@ -224,6 +236,7 @@ O GitHub Actions executa:
 3. Testes automatizados.
 4. Build da aplicação.
 5. Testes E2E (`npm run test:e2e`) em Chromium e Firefox, incluindo o de desempenho.
+6. Smoke E2E contra o backend real, em um job separado (`e2e-backend`): faz o checkout do backend (`develop`), sobe o Postgres pelo `docker-compose.yml` dele, aplica as migrations e o seed, inicia a API e roda `npm run test:e2e:backend`. Se falhar, o log do backend vai junto com o relatório do Playwright.
 
 A execução com cobertura também deve ser validada no CI conforme a configuração da tarefa de infraestrutura.
 

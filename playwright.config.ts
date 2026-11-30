@@ -50,7 +50,8 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI,
     timeout: 30_000,
     // O `.env` não vai para o repositório: sem isto, no CI o app chamaria a API
-    // no próprio endereço do Vite, e não no que os testes simulam.
-    env: { VITE_API_URL: 'http://localhost:3000' },
+    // no próprio endereço do Vite, e não no que os testes simulam. O client ID do
+    // Google é falso: nos testes o script do Google é trocado por um stub.
+    env: { VITE_API_URL: 'http://localhost:3000', VITE_GOOGLE_CLIENT_ID: 'client-id-e2e' },
   },
 });
