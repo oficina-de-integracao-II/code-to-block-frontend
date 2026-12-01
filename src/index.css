@@ -1,7 +1,34 @@
 @import "tailwindcss";
 
+@theme {
+  --color-ink: #1f2a44;
+  --color-ink-muted: #4a5878;
+  --color-surface: #ffffff;
+  --color-bg: #eef6ff;
+  --color-primary: #1c6cb0;
+  --color-primary-hover: #186099;
+  --color-danger-text: #b3261e;
+  --color-soft-danger: #ffd9de;
+  --color-sun: #f7ca1b;
+  --color-soft-warn: #ffe9b8;
+  --color-warn-text: #9a4a00;
+  --color-ok-text: #12713f;
+  --color-divider: #e5e8f2;
+  --color-editor-bg: #16263f;
+  --color-editor-gutter: #a9bcd6;
+  --color-code-text: #d9deeb;
+  --color-code-keyword: #8fc7ff;
+  --color-code-function: #ffd966;
+
+  --radius-16: 16px;
+
+  --font-heading: 'Baloo 2', system-ui, sans-serif;
+  --font-body: 'Nunito', system-ui, sans-serif;
+  --font-code: 'JetBrains Mono', ui-monospace, monospace;
+}
+
 :root {
-  font-family: system-ui, sans-serif;
+  font-family: 'Nunito', system-ui, sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -16,4 +43,116 @@ body {
 
 * {
   box-sizing: border-box;
+}
+/* Marcadores de erro do editor, como no protótipo (frame "S03 Tooltip sugestão"):
+   sublinhado reto em vez do ondulado do Monaco e tooltip com a fonte do app.
+   O `.view-overlays` vence a regra que o Monaco injeta para o ondulado. */
+.monaco-editor .view-overlays .squiggly-warning {
+  background: none;
+  border-bottom: 2px solid var(--color-sun);
+}
+
+.monaco-editor {
+  /* Raio dos widgets do Monaco (tooltip e sugestões); ele não define um padrão. */
+  --vscode-cornerRadius-large: 8px;
+}
+
+/* O Monaco aplica a fonte do editor inline na mensagem: só `!important` a troca. */
+.monaco-editor .monaco-hover .marker.hover-contents {
+  padding: 10px 12px;
+  font-family: var(--font-body) !important;
+  font-size: 14px !important;
+  line-height: 19px !important;
+}
+
+/* Esconde as ações "Ver problema" e "Correção rápida", que não se aplicam aqui. */
+.monaco-editor .monaco-hover .hover-row.status-bar {
+  display: none;
+}
+
+/* Sugestões de funções, como no protótipo (frame "S03 Autocomplete aberto"):
+   nome em cima e descrição embaixo, a 8px do topo e 12px da esquerda. O `body`
+   dá prioridade sobre o CSS do Monaco, que é carregado depois deste arquivo. */
+body .monaco-editor .suggest-widget .monaco-list .monaco-list-row > .contents {
+  /* O Tailwind gera a classe `.contents` (display: contents), de mesmo nome. */
+  display: block;
+  box-sizing: border-box;
+  padding: 8px 12px 0;
+}
+
+body .monaco-editor .suggest-widget .monaco-list .monaco-list-row > .contents > .main {
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* O Monaco dá ao `.main` a altura da opção como line-height; cada linha usa a sua. */
+body .monaco-editor .suggest-widget .monaco-list .monaco-list-row > .contents > .main > .left {
+  line-height: 21px;
+}
+
+body .monaco-editor .suggest-widget .monaco-list .monaco-list-row > .contents > .main > .right {
+  max-width: none;
+  line-height: 18px;
+}
+
+body .monaco-editor .suggest-widget .monaco-list .monaco-list-row > .contents > .main > .right > .details-label {
+  margin-left: 0;
+  font-family: var(--font-body);
+  font-size: 13px;
+  /* A regra do Monaco para a opção ativa é mais específica que esta. */
+  color: var(--color-ink-muted) !important;
+}
+
+/* Painel de blocos, como no protótipo (componente "Bloco" e frame "S03 Valido"):
+   contorno color/ink de 3px, nome em color/ink e workspace sem borda. O nome
+   em color/ink pede os preenchimentos claros das categorias do protótipo
+   (ex.: #5aa9e6), que vêm do `colour` do catálogo. O `body` e as duas classes
+   vencem o CSS que o Blockly injeta depois deste. */
+body .zelos-renderer.code-to-blocks-theme .blocklyPath {
+  stroke: var(--color-ink);
+  stroke-width: 3px;
+}
+
+body .zelos-renderer.code-to-blocks-theme .blocklyText {
+  fill: var(--color-ink);
+}
+
+body .zelos-renderer.code-to-blocks-theme .blocklyMainBackground {
+  stroke: none;
+}
+
+/* Pré-visualização da administração (frame "S07 Admin funcoes"): o bloco fica
+   sobre o fundo da caixa, sem o fundo branco do workspace do painel. O Blockly
+   aplica a cor do tema inline no SVG: só `!important` a troca. */
+body .block-preview .blocklySvg {
+  background-color: transparent !important;
+}
+
+body .block-preview .blocklyMainBackground {
+  fill: transparent;
+}
+
+/* O preflight do Tailwind (`svg { display: block }`) vence o atributo
+   `display="none"` com que o Blockly esconde a barra de rolagem. */
+.injectionDiv svg[display='none'] {
+  display: none;
+}
+
+/* Rastreabilidade bloco ↔ linha (RF14), como no protótipo (frame "S03 Realce"
+   e variante "Realçado" do componente "Bloco"): o bloco ligado à linha do
+   cursor ou clicado ganha contorno branco e brilho color/sun, mantendo a cor,
+   e a linha que originou o bloco clicado ganha fundo color/primary-hover. */
+body .zelos-renderer.code-to-blocks-theme .blocklyBlockCanvas .blocklyBlock {
+  cursor: pointer;
+}
+
+body .zelos-renderer.code-to-blocks-theme .code-to-blocks-traced > .blocklyPath {
+  stroke: var(--color-surface);
+  stroke-width: 2px;
+  filter: drop-shadow(0 0 8px rgb(247 202 27 / 90%));
+}
+
+.monaco-editor .view-overlays .code-to-blocks-traced-line {
+  background: var(--color-primary-hover);
+  border-radius: 4px;
 }
